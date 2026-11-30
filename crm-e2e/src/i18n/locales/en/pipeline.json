@@ -77,7 +77,10 @@
     "share": "{{pct}}% of value",
     "shareLabel": "{{pct}}% of the open pipeline value",
     "dropHere": "Drop a deal here",
-    "addLead": "Add lead"
+    "addLead": "Add lead",
+    "dropBook": "Book it",
+    "dropWon": "Won",
+    "dropLost": "Close as lost"
   },
   "strip": {
     "label": "Deals per stage",
@@ -136,7 +139,7 @@
     "show": "Show",
     "failed": "The assistant couldn't read the pipeline. Try again.",
     "none": "No stalled deals. Every open deal is within twice its stage target.",
-    "overdue": "{{days}} days in stage · target\u00a0{{target}}\u00a0d",
+    "overdue": "{{days}} days in stage · target {{target}} d",
     "recommend": "Recommended:",
     "nextTip": "The assistant's next best action for this lead",
     "plan": "Plan it",

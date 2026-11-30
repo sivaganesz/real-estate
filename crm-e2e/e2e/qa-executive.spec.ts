@@ -80,15 +80,17 @@ async function pickDay(page: Page, scope: Locator, day: Date) {
   await cell.first().click()
 }
 
-async function drag(page: Page, from: Locator, to: Locator) {
+/** Booked / Won / Lost are not board columns: dragging a card shows a bar of drop targets at the bottom. */
+async function dragToZone(page: Page, from: Locator, stage: string) {
   await from.scrollIntoViewIfNeeded()
   const a = (await from.boundingBox())!
   await page.mouse.move(a.x + a.width / 2, a.y + a.height - 12)
   await page.mouse.down()
   await page.mouse.move(a.x + a.width / 2 + 20, a.y + a.height - 12, { steps: 4 })
-  await to.scrollIntoViewIfNeeded()
-  const b = (await to.boundingBox())!
-  await page.mouse.move(b.x + b.width / 2, b.y + 140, { steps: 12 })
+  const zone = page.getByTestId(`pipeline-drop-${stage}`)
+  await expect(zone).toBeVisible()
+  const b = (await zone.boundingBox())!
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 12 })
   await page.mouse.up()
 }
 
@@ -711,7 +713,7 @@ test('Sneha drags deals: Booked needs the amount and creates the client, Lost ne
   const card = (name: string) => page.getByTestId('deal-card').filter({ has: page.getByRole('link', { name, exact: true }) })
   const before = await readDb(page)
 
-  await drag(page, card('Harish Reddy'), col('booked'))
+  await dragToZone(page, card('Harish Reddy'), 'booked')
   const dialog = page.getByRole('dialog')
   await expect(dialog).toContainText('Booking (token) amount')
   await dialog.getByTestId('stage-confirm').click()
@@ -730,7 +732,7 @@ test('Sneha drags deals: Booked needs the amount and creates the client, Lost ne
   expect(after.properties.find((p) => p.id === harish.deal?.propertyId)?.status).toBe('booked')
   expect(after.notifications.some((n) => n.userId === 'u-rohit' && n.kind === 'booking' && !before.notifications.some((b) => b.id === n.id))).toBe(true)
 
-  await drag(page, card('Sanjay Gupta'), col('lost'))
+  await dragToZone(page, card('Sanjay Gupta'), 'lost')
   await expect(dialog).toContainText('Why was the lead lost?')
   await dialog.getByTestId('stage-confirm').click()
   await expect(dialog).toContainText('Choose why the lead was lost')
@@ -739,7 +741,8 @@ test('Sneha drags deals: Booked needs the amount and creates the client, Lost ne
   await page.getByRole('option', { name: 'Budget mismatch' }).click()
   await dialog.getByTestId('stage-confirm').click()
   await expect.poll(async () => (await leadByName(page, 'Sanjay Gupta'))!.lost?.reason).toBe('budgetMismatch')
-  await expect(col('lost').getByRole('link', { name: 'Sanjay Gupta', exact: true })).toBeVisible()
+  await expect(card('Sanjay Gupta')).toHaveCount(0)
+  await expect(col('negotiation')).toBeVisible()
   await page.screenshot({ path: 'notes/screens/qa/executive/pipeline-sneha.png', fullPage: true })
   expect(consoleProblems).toEqual([])
 })

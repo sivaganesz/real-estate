@@ -1,5 +1,7 @@
 /**
- * The kanban (DESIGN_SYSTEM §11.5): one column per enabled stage in a horizontally scrolling well. Drag with the
+ * The kanban (DESIGN_SYSTEM §11.5): one column per enabled stage up to Negotiation, in a horizontally scrolling well.
+ * The closing stages (Booked, Won, Lost) are not columns: while a card is dragged, a bar of drop targets appears at
+ * the bottom ("Book it", "Won", "Close as lost"). Drag with the
  * pointer, or with the keyboard (Space to lift, ←/→ to change column, Space to drop, Esc to cancel) with spoken
  * announcements. The board never changes data itself: a drop calls `onMove`, and the page decides whether the move
  * needs a dialog (Lost / Booked / Won). Until a move is saved the card stays where it was, so Cancel "returns" it.
@@ -9,7 +11,7 @@ import {
   DndContext, DragOverlay, KeyboardSensor, PointerSensor, closestCenter, pointerWithin, useDraggable, useDroppable, useSensor, useSensors,
   type Announcements, type CollisionDetection, type DragEndEvent, type DragStartEvent, type KeyboardCoordinateGetter, type UniqueIdentifier,
 } from '@dnd-kit/core'
-import { Plus } from 'lucide-react'
+import { Check, Plus, Trophy, X, type LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { paths } from '@/app/paths'
@@ -25,23 +27,28 @@ import { DealCard } from './deal-card'
 import { STAGE_STYLE } from './stage-style'
 
 const ARROWS = ['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp']
+/** Stages that close or book a deal: drop targets in the bottom bar, not columns. */
+const CLOSING: PipelineStageKey[] = ['booked', 'converted', 'lost']
 
 /** Keyboard dragging jumps a whole column per arrow key (the default 25 px steps are useless on a wide board). */
 const columnCoordinates: KeyboardCoordinateGetter = (event, { context: { active, droppableRects, droppableContainers, collisionRect } }) => {
   if (!ARROWS.includes(event.code)) return undefined
   event.preventDefault()
   if (!active || !collisionRect) return undefined
-  const cols = droppableContainers.getEnabled()
+  // columns left to right, then the bottom drop targets (Book it / Won / Close as lost) after the last column
+  const rectsOf = (zone: boolean) => droppableContainers.getEnabled()
+    .filter((c) => !!c.data.current?.zone === zone)
     .map((c) => droppableRects.get(c.id))
     .filter((r): r is NonNullable<typeof r> => !!r)
     .sort((a, b) => a.left - b.left)
+  const cols = [...rectsOf(false), ...rectsOf(true)]
   if (!cols.length) return undefined
   const cx = collisionRect.left + collisionRect.width / 2
   let i = cols.findIndex((r) => cx >= r.left && cx <= r.left + r.width)
   if (i < 0) i = cols.reduce((best, r, k) => (Math.abs(r.left - cx) < Math.abs(cols[best].left - cx) ? k : best), 0)
   const step = event.code === 'ArrowRight' || event.code === 'ArrowDown' ? 1 : -1
   const next = cols[Math.max(0, Math.min(cols.length - 1, i + step))]
-  return { x: next.left + (next.width - collisionRect.width) / 2, y: next.top + 56 }
+  return { x: next.left + (next.width - collisionRect.width) / 2, y: next.top + Math.min(56, next.height / 2) }
 }
 
 /** The pointer decides when it is inside a column; the keyboard (no pointer) falls back to the nearest column. */
@@ -77,6 +84,9 @@ export function PipelineBoard({ stages, deals, summaries, now, onMove, onOpen }:
     return m
   }, [deals, stages])
   const active = activeId ? byId.get(activeId) : undefined
+  const upTo = stages.indexOf('negotiation')
+  const columns = upTo >= 0 ? stages.slice(0, upTo + 1).filter((x) => !CLOSING.includes(x)) : stages.filter((x) => !CLOSING.includes(x))
+  const closing = stages.filter((x) => CLOSING.includes(x))
   const stageName = (id: UniqueIdentifier | undefined) => (id ? t(`catalogue:stage.${String(id)}`) : '')
   const nameOf = (id: UniqueIdentifier) => byId.get(String(id))?.lead.name ?? ''
   const canMove = (lead: Lead) => can('lead.moveStage', lead)
@@ -112,7 +122,7 @@ export function PipelineBoard({ stages, deals, summaries, now, onMove, onOpen }:
         data-testid="pipeline-board"
       >
         <div className="flex min-h-[28rem] gap-3">
-          {stages.map((stage) => (
+          {columns.map((stage) => (
             <Column
               key={stage}
               stage={stage}
@@ -137,6 +147,13 @@ export function PipelineBoard({ stages, deals, summaries, now, onMove, onOpen }:
           ))}
         </div>
       </div>
+      {active && closing.length > 0 && (
+        <div className="pointer-events-none fixed inset-x-0 bottom-6 z-40 flex justify-center px-4" data-testid="pipeline-drop-bar">
+          <div className="pointer-events-auto flex w-full max-w-3xl gap-3 rounded-2xl border bg-card/95 p-3 shadow-lg backdrop-blur">
+            {closing.filter((x) => x !== active.lead.stage).map((x) => <CloseZone key={x} stage={x} />)}
+          </div>
+        </div>
+      )}
       <DragOverlay dropAnimation={reduced ? null : { duration: 200, easing: 'cubic-bezier(0.34, 1.4, 0.64, 1)' }}>
         {active ? <DealCard deal={active} now={now} stages={stages} canMove onMove={() => undefined} onOpen={() => undefined} overlay /> : null}
       </DragOverlay>
@@ -165,7 +182,7 @@ function Column({ stage, summary, deals, renderCard, activeId, activeFrom, showA
       aria-label={t('pipeline:board.column', { stage: t(`catalogue:stage.${stage}`), count: deals.length })}
       data-testid={`pipeline-column-${stage}`}
       className={cn(
-        'flex w-[296px] min-w-[272px] shrink-0 flex-col overflow-hidden rounded-xl transition-shadow duration-(--dur-fast)',
+        'flex w-[248px] min-w-[236px] flex-1 shrink-0 flex-col overflow-hidden rounded-xl transition-shadow duration-(--dur-fast) 2xl:max-w-[300px]',
         style.wash,
         dropTarget && cn('ring-2', style.dropRing),
       )}
@@ -200,6 +217,26 @@ function Column({ stage, summary, deals, renderCard, activeId, activeFrom, showA
         )}
       </div>
     </section>
+  )
+}
+
+const ZONE: Record<string, { icon: LucideIcon; label: string; idle: string; over: string }> = {
+  booked: { icon: Check, label: 'pipeline:board.dropBook', idle: 'border-success/60 bg-success-soft/60 text-success', over: 'border-success bg-success-soft ring-2 ring-success/40' },
+  converted: { icon: Trophy, label: 'pipeline:board.dropWon', idle: 'border-primary/50 bg-primary-soft/60 text-primary', over: 'border-primary bg-primary-soft ring-2 ring-primary/40' },
+  lost: { icon: X, label: 'pipeline:board.dropLost', idle: 'border-danger/50 bg-danger-soft/60 text-danger', over: 'border-danger bg-danger-soft ring-2 ring-danger/40' },
+}
+
+/** One drop target in the bottom bar: dropping a card here asks for the booking / win / lost details as before. */
+function CloseZone({ stage }: { stage: PipelineStageKey }) {
+  const { t } = useTranslation(['pipeline', 'catalogue'])
+  const { setNodeRef, isOver } = useDroppable({ id: stage, data: { zone: true } })
+  const z = ZONE[stage]
+  const Icon = z.icon
+  return (
+    <div ref={setNodeRef} data-testid={`pipeline-drop-${stage}`} aria-label={t(z.label)}
+      className={cn('flex h-16 flex-1 items-center justify-center gap-2 rounded-xl border-2 border-dashed text-base font-semibold transition-colors duration-(--dur-fast)', isOver ? z.over : z.idle)}>
+      <Icon className="size-5" aria-hidden="true" />{t(z.label)}
+    </div>
   )
 }
 

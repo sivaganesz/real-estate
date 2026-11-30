@@ -31,6 +31,8 @@ async function openPipeline(page: Page, profile: string) {
   await expect(page.getByTestId('pipeline-page')).toBeVisible()
 }
 
+/** Deals that have a card on the board (Booked / Won / Lost are drop targets, not columns). */
+const onBoard = (l: { stage: string }) => !['booked', 'converted', 'lost'].includes(l.stage)
 const column = (page: Page, stage: string) => page.getByTestId(`pipeline-column-${stage}`)
 const card = (scope: Page | Locator, name: string) => scope.getByTestId('deal-card').filter({ has: (('page' in scope && typeof scope.page === 'function') ? (scope as Locator).page() : (scope as Page)).getByRole('link', { name, exact: true }) })
 
@@ -46,10 +48,26 @@ async function drag(page: Page, from: Locator, to: Locator) {
   await page.mouse.up()
 }
 
+/** Booked / Won / Lost are not columns: dragging a card shows a bar of drop targets at the bottom. */
+async function dragToZone(page: Page, from: Locator, stage: string) {
+  await from.scrollIntoViewIfNeeded()
+  const a = (await from.boundingBox())!
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height - 12)
+  await page.mouse.down()
+  await page.mouse.move(a.x + a.width / 2 + 20, a.y + a.height - 12, { steps: 4 })
+  const zone = page.getByTestId(`pipeline-drop-${stage}`)
+  await expect(zone).toBeVisible()
+  const b = (await zone.boundingBox())!
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 12 })
+  await page.mouse.up()
+}
+
 test('manager: board, pointer drag with Undo, Lost needs a reason and Cancel returns the card', async ({ page, consoleProblems }) => {
   await openPipeline(page, 'role-manager')
   const stages = await page.locator('[data-testid^="pipeline-column-"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')!.replace('pipeline-column-', '')))
-  expect(stages).toEqual(['new', 'contacted', 'qualified', 'siteVisitScheduled', 'siteVisitDone', 'negotiation', 'booked', 'converted', 'lost'])
+  // the board runs up to Negotiation; Booked / Won / Lost are drop targets that appear while dragging
+  expect(stages).toEqual(['new', 'contacted', 'qualified', 'siteVisitScheduled', 'siteVisitDone', 'negotiation'])
+  await expect(page.getByTestId('pipeline-drop-bar')).toBeHidden()
   // every open column shows its ₹ total and share-of-value bar; cards carry the required parts
   await expect(column(page, 'negotiation').getByRole('meter')).toBeVisible()
   await expect(column(page, 'negotiation')).toContainText('₹')
@@ -66,7 +84,7 @@ test('manager: board, pointer drag with Undo, Lost needs a reason and Cancel ret
   await expect.poll(() => stageOf(page, 'Neha Kulkarni')).toBe('new')
 
   // drop on Lost: a reason is required; Cancel leaves the card where it was
-  await drag(page, card(page, 'Gaurav Bansal'), column(page, 'lost'))
+  await dragToZone(page, card(page, 'Gaurav Bansal'), 'lost')
   const dialog = page.getByRole('dialog')
   await expect(dialog).toContainText('Why was the lead lost?')
   await dialog.getByTestId('stage-confirm').click()
@@ -77,12 +95,14 @@ test('manager: board, pointer drag with Undo, Lost needs a reason and Cancel ret
   await expect(card(column(page, 'contacted'), 'Gaurav Bansal')).toBeVisible()
 
   // again, now with a reason
-  await drag(page, card(page, 'Gaurav Bansal'), column(page, 'lost'))
+  await dragToZone(page, card(page, 'Gaurav Bansal'), 'lost')
   await dialog.getByRole('combobox').nth(1).click()
   await page.getByRole('option', { name: 'Bought elsewhere' }).click()
   await dialog.getByTestId('stage-confirm').click()
   await expect.poll(async () => (await readDb(page)).leads.find((l) => l.name === 'Gaurav Bansal')?.lost?.reason).toBe('boughtElsewhere')
-  await expect(card(column(page, 'lost'), 'Gaurav Bansal')).toBeVisible()
+  expect(await stageOf(page, 'Gaurav Bansal')).toBe('lost')
+  await expect(card(page, 'Gaurav Bansal')).toHaveCount(0)
+  await expect(page.getByTestId('pipeline-drop-bar')).toBeHidden()
   expect(consoleProblems).toEqual([])
 })
 
@@ -155,14 +175,15 @@ test('manager: list view, filters, analytics strip and KPIs', async ({ page, con
   const snehaCards = page.getByTestId('deal-card')
   await expect.poll(() => snehaCards.count()).toBeLessThan(allCards)
   const db = await readDb(page)
-  const snehaDeals = db.leads.filter((l) => l.ownerId === 'u-sneha').length
+  const snehaDeals = db.leads.filter((l) => l.ownerId === 'u-sneha' && onBoard(l)).length
   await expect(snehaCards).toHaveCount(snehaDeals)
 
   // list view keeps the filter, sorts, and has Move to… per row
   await page.getByRole('radio', { name: 'List' }).or(page.getByRole('button', { name: 'List' })).first().click()
   await expect(page).toHaveURL(/view=list/)
   const rows = page.locator('main table tbody tr')
-  await expect(rows).toHaveCount(snehaDeals)
+  // the list keeps every stage, including Booked / Won / Lost
+  await expect(rows).toHaveCount(db.leads.filter((l) => l.ownerId === 'u-sneha').length)
   await rows.filter({ hasText: 'Divya Menon' }).getByRole('button', { name: /Move Divya Menon|Move to/ }).click()
   await page.getByRole('menuitem', { name: 'Site visit scheduled' }).click()
   await expect.poll(() => stageOf(page, 'Divya Menon')).toBe('siteVisitScheduled')
@@ -217,7 +238,7 @@ test('roles: executives see only their own deals and no executive filter; admin 
     await switchTo(page, profile)
     await page.getByTestId('sidebar').getByTestId('nav-pipeline').click()
     await expect(page.getByTestId('pipeline-page')).toBeVisible()
-    const own = db.leads.filter((l) => l.ownerId === userId)
+    const own = db.leads.filter((l) => l.ownerId === userId && onBoard(l))
     await expect(page.getByTestId('deal-card')).toHaveCount(own.length)
     const shown = await page.getByTestId('deal-card').evaluateAll((els) => els.map((e) => e.getAttribute('data-lead')))
     expect(shown.sort()).toEqual(own.map((l) => l.id).sort())
@@ -227,7 +248,7 @@ test('roles: executives see only their own deals and no executive filter; admin 
   }
   await switchTo(page, 'role-admin')
   await page.getByTestId('sidebar').getByTestId('nav-pipeline').click()
-  await expect(page.getByTestId('deal-card')).toHaveCount(db.leads.length)
+  await expect(page.getByTestId('deal-card')).toHaveCount(db.leads.filter(onBoard).length)
   await expect(page.getByRole('button', { name: /^Executive/ })).toBeVisible()
   expect(consoleProblems).toEqual([])
 })
