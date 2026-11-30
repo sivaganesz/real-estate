@@ -63,7 +63,7 @@ export function TodayManager() {
       {/* Wide screens: two columns that stack their tiles, so a short tile never stretches to match its neighbour;
           the last tile in each column takes up any leftover height so both columns end together.
           Phones: one list (the column wrappers are `contents`), ordered by the order-* classes. */}
-      <div className="grid gap-4 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <div className="contents lg:col-span-7 lg:flex lg:flex-col lg:gap-4">
           <UnassignedQueue className="order-first lg:order-none" />
           <TeamVisits items={[...(day.data?.overdue ?? []), ...(day.data?.today ?? [])]} loading={day.isLoading} className="order-first lg:order-none" />
@@ -91,7 +91,7 @@ function TeamPulse({ d, help, className }: { d?: Day; help: ReturnType<typeof ne
   return (
     <section className={clsx('relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-900 to-brand-700 p-6 text-white', className)}>
       <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/5" />
-      <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-white/50">Team follow-ups today</p>
+      <p className="text-[0.7333rem] font-semibold uppercase tracking-[0.08em] text-white/50">Team follow-ups today</p>
       <div className="mt-2 flex items-end gap-3">
         <span className="text-6xl font-semibold tracking-tight">{done}</span>
         <span className="pb-2 text-lg text-white/60">of {planned + done} done</span>
@@ -147,7 +147,7 @@ function Attention({ d, className }: { d?: Day; className?: string }) {
         label="Slipping"
         right={
           d && (
-            <span className="text-[11px] text-white/50">
+            <span className="text-[0.7333rem] text-white/50">
               {d.overdue.length} overdue · {d.noNextStep.length} no plan
             </span>
           )
@@ -167,9 +167,9 @@ function Attention({ d, className }: { d?: Day; className?: string }) {
                   a.title
                 )}
               </p>
-              <p className="truncate text-[11px] text-white/50">{a.owner?.name ?? 'Unassigned'}</p>
+              <p className="truncate text-[0.7333rem] text-white/50">{a.owner?.name ?? 'Unassigned'}</p>
             </div>
-            <span className="shrink-0 text-[11px] font-medium text-rose-300">{relativeDay(a.scheduledAt)}</span>
+            <span className="shrink-0 text-[0.7333rem] font-medium text-rose-300">{relativeDay(a.scheduledAt)}</span>
           </li>
         ))}
         {gaps.map((l) => (
@@ -179,7 +179,7 @@ function Attention({ d, className }: { d?: Day; className?: string }) {
               <Link to={`/leads/${l.id}`} className="block truncate text-sm font-medium hover:underline">
                 {l.name}
               </Link>
-              <p className="truncate text-[11px] text-white/50">
+              <p className="truncate text-[0.7333rem] text-white/50">
                 No next step · {STAGE_META[l.stage].label}
                 {l.ownerName ? ` · ${l.ownerName}` : ''}
               </p>
@@ -189,7 +189,7 @@ function Attention({ d, className }: { d?: Day; className?: string }) {
         {d && !overdue.length && !gaps.length && <li className="py-6 text-center text-sm text-white/50">Nothing slipping. Every customer has a plan.</li>}
       </ul>
       {d && d.today.length > 0 && (
-        <p className="mt-4 border-t border-white/10 pt-3 text-[11px] text-white/50">
+        <p className="mt-4 border-t border-white/10 pt-3 text-[0.7333rem] text-white/50">
           Next on the team calendar: {ACTIVITY_LABEL[d.today[0].type].toLowerCase()} with {d.today[0].lead?.name ?? '—'} at {formatTime(d.today[0].scheduledAt)}
           {d.today[0].owner ? ` (${d.today[0].owner.name.split(' ')[0]})` : ''}.
         </p>

@@ -63,7 +63,7 @@ export function ScoreRing({ score, band, size = 'md', label = 'Lead score' }: { 
         <circle cx="32" cy="32" r={r} fill="none" strokeWidth={size === 'xs' ? 7 : 6} className="stroke-slate-200/70" />
         <circle cx="32" cy="32" r={r} fill="none" strokeWidth={size === 'xs' ? 7 : 6} strokeLinecap="round" className={BAND_STYLE[band].stroke} strokeDasharray={`${(c * score) / 100} ${c}`} />
       </svg>
-      <span className={clsx('font-semibold text-slate-900', size === 'xs' ? 'text-[11px]' : size === 'sm' ? 'text-base' : 'text-lg')}>{score}</span>
+      <span className={clsx('font-semibold text-slate-900', size === 'xs' ? 'text-[0.7333rem]' : size === 'sm' ? 'text-base' : 'text-lg')}>{score}</span>
     </span>
   );
 }

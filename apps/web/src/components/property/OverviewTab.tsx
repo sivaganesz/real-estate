@@ -23,7 +23,7 @@ const inSentence = (label: string) => (/^[A-Z]{2,}\b/.test(label) ? label : labe
 export function OverviewTab({ p, canEdit, onEdit, onEditWithAi, onAddPhotos, uploading, goTab }: { p: Property; canEdit: boolean; onEdit: () => void; onEditWithAi: () => void; onAddPhotos: () => void; uploading: boolean; goTab: (t: Tab) => void }) {
   return (
     // One grid for the whole tab, so every card lines up: the property on the left, checks and location on the right.
-    <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
+    <div className="grid gap-4 lg:grid-cols-[1fr_22.6667rem]">
       <div className="min-w-0 space-y-4">
         <Gallery p={p} canEdit={canEdit} onAdd={onAddPhotos} uploading={uploading} />
         <DetailsCard p={p} canEdit={canEdit} onEdit={onEdit} onEditWithAi={onEditWithAi} />
@@ -119,7 +119,7 @@ function DetailsCard({ p, canEdit, onEdit, onEditWithAi }: { p: Property; canEdi
 
       <Section title="Main information">
         <Fact icon={Hash} label="Property ID">
-          <span className="font-mono text-[13px] tracking-tight">{p.code}</span>
+          <span className="font-mono text-[0.8667rem] tracking-tight">{p.code}</span>
         </Fact>
         <Fact icon={Home} label="Type">
           {PROPERTY_TYPE_LABEL[p.type]}
@@ -173,7 +173,7 @@ function DetailsCard({ p, canEdit, onEdit, onEditWithAi }: { p: Property; canEdi
 
       <div className="mt-5 border-t border-slate-100 pt-5">
         <div className="flex flex-wrap items-center gap-2">
-          <h3 className="mr-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Amenities</h3>
+          <h3 className="mr-1 text-[0.7333rem] font-semibold uppercase tracking-wider text-slate-400">Amenities</h3>
           {p.amenities.map((a) => {
             const Icon = amenityIcon(a);
             return (
@@ -229,7 +229,7 @@ function Description({ text }: { text: string }) {
 function Section({ title, aside, collapsible, children }: { title: string; aside?: ReactNode; collapsible?: boolean; children: ReactNode }) {
   const [open, setOpen] = useState(!collapsible);
   const id = useId();
-  const heading = <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">{title}</h3>;
+  const heading = <h3 className="text-[0.7333rem] font-semibold uppercase tracking-wider text-slate-400">{title}</h3>;
   return (
     <section className="mt-5 border-t border-slate-100 pt-5 first-of-type:border-t-0 first-of-type:pt-0">
       <div className={clsx('flex flex-wrap items-center justify-between gap-2', open && 'mb-3')}>
@@ -270,7 +270,7 @@ function Fact({ icon: Icon, label, source, wide, children }: { icon?: LucideIcon
           </span>
         )}
       </dt>
-      <dd className="mt-0.5 break-words text-[15px] font-medium text-slate-900">{children}</dd>
+      <dd className="mt-0.5 break-words text-[1rem] font-medium text-slate-900">{children}</dd>
     </div>
   );
 }
@@ -315,7 +315,7 @@ function Gallery({ p, canEdit, onAdd, uploading }: { p: Property; canEdit: boole
       <img src={photos[i]} alt={i === 0 ? p.title : ''} loading={i === 0 ? 'eager' : 'lazy'} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
       {i === 0 && count > 1 && (
         <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/40 to-transparent p-3 pt-12">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-black/45 px-2.5 py-1 text-[11px] font-medium text-white/95 backdrop-blur-sm">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-black/45 px-2.5 py-1 text-[0.7333rem] font-medium text-white/95 backdrop-blur-sm">
             <Images className="h-3 w-3" /> {isDemo ? 'Sample preview' : `${count} photos`}
           </span>
         </div>
@@ -334,10 +334,10 @@ function Gallery({ p, canEdit, onAdd, uploading }: { p: Property; canEdit: boole
       <div
         className={clsx(
           'relative grid overflow-hidden rounded-3xl',
-          maxTiles === 1 && 'h-[220px] grid-cols-1 sm:h-[300px]',
-          maxTiles === 2 && 'h-[200px] grid-cols-[1.4fr_1fr] gap-1 sm:h-[280px] sm:gap-1.5',
-          maxTiles === 3 && 'h-[200px] grid-cols-2 grid-rows-2 gap-1 sm:h-[280px] sm:gap-1.5',
-          maxTiles >= 4 && 'h-[220px] grid-cols-4 grid-rows-2 gap-1 sm:h-[300px] sm:gap-1.5',
+          maxTiles === 1 && 'h-[14.6667rem] grid-cols-1 sm:h-[20rem]',
+          maxTiles === 2 && 'h-[13.3333rem] grid-cols-[1.4fr_1fr] gap-1 sm:h-[18.6667rem] sm:gap-1.5',
+          maxTiles === 3 && 'h-[13.3333rem] grid-cols-2 grid-rows-2 gap-1 sm:h-[18.6667rem] sm:gap-1.5',
+          maxTiles >= 4 && 'h-[14.6667rem] grid-cols-4 grid-rows-2 gap-1 sm:h-[20rem] sm:gap-1.5',
         )}
       >
         {maxTiles === 1 && tile(0)}
@@ -456,7 +456,7 @@ function PriceCheck({ p, onMore }: { p: Property; onMore: () => void }) {
         <>
           {d.verdict && <span className={clsx('mt-1 inline-block rounded-full px-2.5 py-0.5 text-xs font-medium', VERDICT[d.verdict].tone)}>{VERDICT[d.verdict].label}</span>}
           <RangeBar min={d.stats.min} max={d.stats.max} value={d.rate} format={rateIn(p).format} className="mt-2" />
-          <p className="mt-1 text-[11px] text-slate-400">
+          <p className="mt-1 text-[0.7333rem] text-slate-400">
             Range of {d.stats.count} similar {d.stats.count === 1 ? 'property' : 'properties'} in our records, per {rateIn(p).unit}.
           </p>
         </>
@@ -541,7 +541,7 @@ function ToDo({ p, onEdit, onAddPhotos }: { p: Property; onEdit: () => void; onA
               <button type="button" onClick={t.go} className="flex w-full items-center gap-2 rounded-xl px-2 py-1.5 text-left text-sm text-slate-700 hover:bg-slate-50">
                 <CircleAlert className={clsx('h-4 w-4 shrink-0', t.required ? 'text-rose-500' : 'text-amber-500')} />
                 <span className="flex-1">{t.text}</span>
-                {t.required && <span className="text-[10px] font-semibold uppercase text-rose-600">Needed</span>}
+                {t.required && <span className="text-[0.6667rem] font-semibold uppercase text-rose-600">Needed</span>}
               </button>
             </li>
           ))}

@@ -116,7 +116,7 @@ export function UnassignedQueue({ className }: { className?: string }) {
   if (!items.length) return null;
   return (
     <Tile className={clsx('flex flex-col', className)}>
-      <TileHead label="Waiting for an owner" right={total > 0 && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-inset ring-amber-600/20">{total} new</span>} />
+      <TileHead label="Waiting for an owner" right={total > 0 && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[0.7333rem] font-semibold text-amber-800 ring-1 ring-inset ring-amber-600/20">{total} new</span>} />
       <ul className="divide-y divide-slate-100">
         {items.map((l) => {
           const want = [...whatAndWhere(l), budgetText(l)].filter(Boolean).join(' · ');
@@ -128,7 +128,7 @@ export function UnassignedQueue({ className }: { className?: string }) {
                   <Link to={`/leads/${l.id}`} className="truncate text-sm font-medium text-slate-900 hover:text-brand-800 hover:underline">
                     {l.name}
                   </Link>
-                  <span className="text-[11px] text-slate-400">{LEAD_SOURCE_LABEL[l.source] ?? l.source}</span>
+                  <span className="text-[0.7333rem] text-slate-400">{LEAD_SOURCE_LABEL[l.source] ?? l.source}</span>
                 </p>
                 <p className="mt-0.5 truncate text-xs text-slate-500">{want || 'No requirement noted yet'}</p>
               </div>
@@ -164,7 +164,7 @@ export function TeamVisits({ items, loading, className }: { items: AgendaItem[];
   const head = rows.length ? `${what}${missing ? ` · ${missing} without outcome` : ''}` : '';
   return (
     <Tile className={className}>
-      <TileHead label="Team visits and meetings" right={head && <span className={clsx('text-[11px] font-medium', missing ? 'text-rose-600' : 'text-slate-500')}>{head}</span>} />
+      <TileHead label="Team visits and meetings" right={head && <span className={clsx('text-[0.7333rem] font-medium', missing ? 'text-rose-600' : 'text-slate-500')}>{head}</span>} />
       {loading ? (
         <div className="h-24 animate-pulse rounded-2xl bg-slate-100" />
       ) : !rows.length ? (
@@ -181,7 +181,7 @@ export function TeamVisits({ items, loading, className }: { items: AgendaItem[];
               <li key={a.id} className="flex flex-wrap items-center gap-x-4 gap-y-1.5 py-3 first:pt-0 last:pb-0">
                 <span className="w-[4.5rem] shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums text-slate-800">
                   {formatTime(a.scheduledAt)}
-                  {late && <span className="block text-[10px] font-medium text-rose-600">{waitText(a.scheduledAt)} ago</span>}
+                  {late && <span className="block text-[0.6667rem] font-medium text-rose-600">{waitText(a.scheduledAt)} ago</span>}
                 </span>
                 <div className="min-w-0 flex-1 basis-44">
                   <p className="truncate text-sm font-medium text-slate-900">

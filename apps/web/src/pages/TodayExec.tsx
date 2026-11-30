@@ -59,7 +59,7 @@ export function TodayExec() {
         }
       />
 
-      <div className="grid gap-4 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <DayProgress d={d} first={priorities[0]} name={user?.name.split(' ')[0] ?? ''} className="lg:col-span-5 lg:col-start-1 lg:row-start-1" />
         {/* On wide screens the list fills the height of Your day + Today and scrolls inside; it never stretches them. */}
         <div className="lg:relative lg:col-span-7 lg:col-start-6 lg:row-span-2 lg:row-start-1">
@@ -100,7 +100,7 @@ function DayProgress({ d, first, name, className }: { d?: Day; first?: PriorityR
   return (
     <section className={clsx('relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-900 to-brand-700 p-6 text-white', className)}>
       <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/5" />
-      <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-white/50">Your day</p>
+      <p className="text-[0.7333rem] font-semibold uppercase tracking-[0.08em] text-white/50">Your day</p>
       <div className="mt-2 flex items-end gap-3">
         <span className="text-6xl font-semibold tracking-tight">{done}</span>
         <span className="pb-2 text-lg text-white/60">of {planned + done} done</span>
@@ -154,7 +154,7 @@ function PipelineTile({ columns, className }: { columns?: Column[]; className?: 
       <ul className="mt-4 space-y-2.5">
         {open.map((c) => (
           <li key={c.stage}>
-            <Link to={`/leads?stages=${c.stage}`} className="group grid grid-cols-[76px_1fr_20px] items-center gap-2 text-xs">
+            <Link to={`/leads?stages=${c.stage}`} className="group grid grid-cols-[5.0667rem_1fr_1.3333rem] items-center gap-2 text-xs">
               <span className="text-slate-600 group-hover:text-slate-900">{STAGE_META[c.stage].label}</span>
               <span className="h-1.5 overflow-hidden rounded-full bg-slate-100">
                 <span className={clsx('block h-full rounded-full', STAGE_BAR[c.stage])} style={{ width: `${(c.leads.length / max) * 100}%` }} />
@@ -178,9 +178,9 @@ function Timeline({ items, overdue, className }: { items: AgendaItem[]; overdue:
       {!items.length ? (
         <p className="py-8 text-center text-sm text-slate-400">{overdue ? `No more appointments today. ${overdue} overdue ${overdue === 1 ? 'item is' : 'items are'} in your priorities.` : 'Nothing booked today.'}</p>
       ) : (
-        <ol className="relative space-y-4 before:absolute before:bottom-2 before:left-[59px] before:top-2 before:w-px before:bg-slate-100">
+        <ol className="relative space-y-4 before:absolute before:bottom-2 before:left-[3.9333rem] before:top-2 before:w-px before:bg-slate-100">
           {items.slice(0, 5).map((a) => (
-            <li key={a.id} className="relative grid grid-cols-[52px_16px_1fr] items-start gap-1">
+            <li key={a.id} className="relative grid grid-cols-[3.4667rem_1.0667rem_1fr] items-start gap-1">
               <span className="pt-0.5 text-xs font-semibold text-slate-700">{formatTime(a.scheduledAt).replace(' ', ' ')}</span>
               <span className={clsx('relative z-10 mt-1.5 h-2.5 w-2.5 justify-self-center rounded-full ring-4 ring-white', a.type === 'site_visit' ? 'bg-ai-500' : a.type === 'meeting' ? 'bg-amber-400' : 'bg-brand-500')} />
               <span className="min-w-0">
@@ -238,7 +238,7 @@ function Spotlight({ columns, matches, className }: { columns?: Column[]; matche
         <p className="flex items-center gap-2 text-lg font-semibold text-slate-900 hover:text-brand-800">
           <span className="truncate">{lead.name}</span>
           {lead.temperature === 'hot' && (
-            <span className="flex shrink-0 items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-medium text-rose-600">
+            <span className="flex shrink-0 items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-[0.7333rem] font-medium text-rose-600">
               <Flame className="h-3 w-3" /> Hot
             </span>
           )}
@@ -300,26 +300,26 @@ function DealsTile({ deals, className }: { deals?: Deal[]; className?: string })
             const stuck = d.status === 'approval';
             return (
               <li key={d.id}>
-                <button onClick={() => setOpen(d.id)} className="grid w-full grid-cols-[88px_1fr] items-center gap-3 text-left sm:grid-cols-[96px_1fr_110px]">
+                <button onClick={() => setOpen(d.id)} className="grid w-full grid-cols-[5.8667rem_1fr] items-center gap-3 text-left sm:grid-cols-[6.4rem_1fr_7.3333rem]">
                   <span className="min-w-0">
                     <span className="block text-sm font-semibold text-slate-900">{formatINR(d.agreedPrice ?? d.currentPrice)}</span>
-                    <span className="block truncate text-[11px] text-slate-400">{d.lead?.name}</span>
+                    <span className="block truncate text-[0.7333rem] text-slate-400">{d.lead?.name}</span>
                   </span>
                   <span className="flex gap-1">
                     {STEPS.map((s, i) => (
                       <span key={s} title={s} className={clsx('h-2 flex-1 rounded-full', i < step - 1 ? 'bg-brand-600' : i === step - 1 ? (stuck ? 'bg-amber-400' : 'bg-brand-400') : 'bg-slate-100')} />
                     ))}
                   </span>
-                  <span className={clsx('hidden truncate text-right text-[11px] sm:block', stuck ? 'font-medium text-amber-700' : 'text-slate-500')}>
+                  <span className={clsx('hidden truncate text-right text-[0.7333rem] sm:block', stuck ? 'font-medium text-amber-700' : 'text-slate-500')}>
                     {d.status === 'booked' ? `${Math.round((d.paid / (d.agreedPrice ?? 1)) * 100)}% paid` : DEAL_STATUS_LABEL[d.status]}
                   </span>
                 </button>
               </li>
             );
           })}
-          <li className="grid grid-cols-[88px_1fr] gap-3 sm:grid-cols-[96px_1fr_110px]">
+          <li className="grid grid-cols-[5.8667rem_1fr] gap-3 sm:grid-cols-[6.4rem_1fr_7.3333rem]">
             <span />
-            <span className="flex gap-1 text-[9px] uppercase tracking-wide text-slate-400">
+            <span className="flex gap-1 text-[0.6rem] uppercase tracking-wide text-slate-400">
               {STEPS.map((s) => (
                 <span key={s} className="flex-1 text-center">
                   {s}
@@ -337,7 +337,7 @@ function DealsTile({ deals, className }: { deals?: Deal[]; className?: string })
             ['Due in 30 days', summary.data.dueSoon.length ? formatINR(summary.data.dueSoon.reduce((t, p) => t + p.amount, 0)) : '—'],
           ].map(([k, v]) => (
             <div key={k}>
-              <p className="text-[11px] text-slate-400">{k}</p>
+              <p className="text-[0.7333rem] text-slate-400">{k}</p>
               <p className="text-sm font-semibold text-slate-900">{v}</p>
             </div>
           ))}
@@ -359,10 +359,10 @@ function MatchOfTheDay({ matches, className }: { matches?: Match[]; className?: 
   const lead = leads.data?.items.find((l) => l.id === m.lead.id);
   return (
     <section className={clsx('overflow-hidden rounded-3xl border border-slate-200/70 bg-white shadow-card', className)}>
-      <div className="grid md:grid-cols-[320px_1fr]">
+      <div className="grid md:grid-cols-[21.3333rem_1fr]">
         <div className="relative">
           <PropertyCover property={m.property} className="h-48 w-full md:h-full" iconSize="h-14 w-14" />
-          <span className="absolute left-4 top-4 flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-slate-800 shadow-sm">
+          <span className="absolute left-4 top-4 flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[0.7333rem] font-semibold text-slate-800 shadow-sm">
             <Sparkles className="h-3 w-3 text-ai-600" /> {top3.length > 1 ? `Top match ${top3.indexOf(m) + 1} of ${top3.length}` : 'Match of the day'}
           </span>
         </div>

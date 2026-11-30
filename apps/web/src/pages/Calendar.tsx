@@ -134,7 +134,7 @@ export function Calendar() {
         <Tile icon={<MapPin className="h-4 w-4" />} label="Site visits" tone="text-ai-700" glow="bg-ai-100/60" value={q.data ? count('visit') : '–'} hint={thisWeek ? 'still to come this week' : 'planned that week'} />
       </div>
 
-      <div className="mt-4 grid items-start gap-4 xl:grid-cols-[340px_minmax(0,1fr)]">
+      <div className="mt-4 grid items-start gap-4 xl:grid-cols-[22.6667rem_minmax(0,1fr)]">
         {/* Today's agenda: overdue first, then the day on a time rail with "now". */}
         <TodayCard items={todayItems.filter((a) => !waiting.some((w) => w.id === a.id))} overdue={overdue} waiting={waiting} loading={todayQ.isLoading} showOwner={team && !owner} onOpen={setOpen} onAdd={() => setAdding(startOfDay(new Date()))} />
 
@@ -152,7 +152,7 @@ export function Calendar() {
               </button>
             </div>
             <p className="text-sm font-semibold text-slate-800">{range}</p>
-            <div className="ml-auto hidden flex-wrap gap-3 text-[11px] text-slate-500 sm:flex">
+            <div className="ml-auto hidden flex-wrap gap-3 text-[0.7333rem] text-slate-500 sm:flex">
               {(Object.keys(KIND) as Kind[]).map((k) => (
                 <span key={k} className="flex items-center gap-1.5">
                   <span className={clsx('h-2 w-2 rounded-full', KIND[k].dot)} /> {KIND[k].label}
@@ -174,9 +174,9 @@ export function Calendar() {
                   const isToday = d.getTime() === today;
                   const past = d.getTime() < today;
                   return (
-                    <div key={d.toISOString()} className={clsx('flex min-h-[420px] flex-col', i > 0 && 'border-l border-slate-100', past && 'bg-slate-50/60', isToday && 'bg-brand-50/30')}>
+                    <div key={d.toISOString()} className={clsx('flex min-h-[28rem] flex-col', i > 0 && 'border-l border-slate-100', past && 'bg-slate-50/60', isToday && 'bg-brand-50/30')}>
                       <div className="group flex items-center justify-between gap-1 px-2.5 pb-2 pt-3">
-                        <span className={clsx('text-[11px] font-semibold uppercase tracking-[0.08em]', isToday ? 'text-brand-700' : 'text-slate-400')}>{d.toLocaleDateString('en-IN', { weekday: 'short' })}</span>
+                        <span className={clsx('text-[0.7333rem] font-semibold uppercase tracking-[0.08em]', isToday ? 'text-brand-700' : 'text-slate-400')}>{d.toLocaleDateString('en-IN', { weekday: 'short' })}</span>
                         {!past && (
                           <button onClick={() => setAdding(d)} className="ml-auto flex h-6 w-6 items-center justify-center rounded-full text-slate-400 opacity-0 transition hover:bg-slate-100 hover:text-slate-700 focus:opacity-100 group-hover:opacity-100" aria-label={`Add on ${d.toLocaleDateString('en-IN', { weekday: 'long' })}`}>
                             <Plus className="h-4 w-4" />
@@ -189,7 +189,7 @@ export function Calendar() {
                           <EventBlock key={a.id} a={a} showOwner={team && !owner} onOpen={() => setOpen(a)} />
                         ))}
                         {!list.length && !past && (
-                          <button onClick={() => setAdding(d)} className="mt-4 w-full rounded-xl border border-dashed border-slate-200 py-3 text-[11px] text-slate-400 transition hover:border-slate-300 hover:text-slate-600">
+                          <button onClick={() => setAdding(d)} className="mt-4 w-full rounded-xl border border-dashed border-slate-200 py-3 text-[0.7333rem] text-slate-400 transition hover:border-slate-300 hover:text-slate-600">
                             Free · add
                           </button>
                         )}
@@ -207,7 +207,7 @@ export function Calendar() {
                 const isToday = d.getTime() === today;
                 return (
                   <button key={d.toISOString()} onClick={() => setDay(d)} className={clsx('flex flex-col items-center rounded-2xl py-2 transition', on ? 'bg-slate-900 text-white' : 'bg-white text-slate-800 ring-1 ring-slate-200/80')}>
-                    <span className={clsx('text-[10px] uppercase', on ? 'text-white/60' : isToday ? 'font-semibold text-brand-700' : 'text-slate-400')}>{d.toLocaleDateString('en-IN', { weekday: 'narrow' })}</span>
+                    <span className={clsx('text-[0.6667rem] uppercase', on ? 'text-white/60' : isToday ? 'font-semibold text-brand-700' : 'text-slate-400')}>{d.toLocaleDateString('en-IN', { weekday: 'narrow' })}</span>
                     <span className="text-base font-semibold leading-tight">{d.getDate()}</span>
                     <span className={clsx('mt-0.5 h-1.5 w-1.5 rounded-full', n ? (on ? 'bg-lime-300' : 'bg-brand-500') : 'bg-transparent')} />
                   </button>
@@ -257,14 +257,14 @@ function EventBlock({ a, showOwner, onOpen }: { a: AgendaItem; showOwner: boolea
   return (
     <button onClick={onOpen} aria-label={`${formatTime(a.scheduledAt)} ${ACTIVITY_LABEL[a.type]} with ${a.lead?.name ?? a.title}`} className={clsx('block w-full rounded-xl border px-2 py-1.5 text-left transition hover:shadow-sm', k.block, done && 'opacity-50', late && 'border-l-[3px] border-l-rose-400', waiting && 'border-l-[3px] border-l-amber-500')}>
       {/* The colour says the kind (see the key); the time stays on one line in a narrow day. */}
-      <span className="flex items-center gap-1 whitespace-nowrap text-[11px] font-semibold" title={ACTIVITY_LABEL[a.type]}>
+      <span className="flex items-center gap-1 whitespace-nowrap text-[0.7333rem] font-semibold" title={ACTIVITY_LABEL[a.type]}>
         {done && <Check className="h-3 w-3 shrink-0" />}
         {formatTime(a.scheduledAt)}
         {waiting && <ClipboardCheck className="ml-auto h-3 w-3 shrink-0 text-amber-600" aria-label="Waiting for outcome" />}
       </span>
       <span className="block truncate text-xs font-medium text-slate-900">{a.lead?.name ?? a.title}</span>
-      <span className="block truncate text-[11px] opacity-70">{a.properties[0]?.title ?? a.title}</span>
-      {showOwner && a.owner && <span className="block truncate text-[10px] opacity-60">{a.owner.name}</span>}
+      <span className="block truncate text-[0.7333rem] opacity-70">{a.properties[0]?.title ?? a.title}</span>
+      {showOwner && a.owner && <span className="block truncate text-[0.6667rem] opacity-60">{a.owner.name}</span>}
     </button>
   );
 }
@@ -309,10 +309,10 @@ function TodayCard({ items, overdue, waiting, loading, showOwner, onOpen, onAdd 
           <PageLoader />
         </div>
       ) : (
-        <div className="max-h-[560px] overflow-y-auto p-3">
+        <div className="max-h-[37.3333rem] overflow-y-auto p-3">
           {waiting.length > 0 && (
             <div className="mb-3 rounded-2xl bg-amber-50/80 p-2 ring-1 ring-inset ring-amber-200">
-              <p className="px-1.5 pb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-amber-700">Waiting for outcome · {waiting.length}</p>
+              <p className="px-1.5 pb-1 text-[0.7333rem] font-semibold uppercase tracking-[0.08em] text-amber-700">Waiting for outcome · {waiting.length}</p>
               {(showAllWaiting ? waiting : waiting.slice(0, 4)).map((a) => (
                 <WaitingRow key={a.id} a={a} showOwner={showOwner} onOpen={() => onOpen(a)} />
               ))}
@@ -325,7 +325,7 @@ function TodayCard({ items, overdue, waiting, loading, showOwner, onOpen, onAdd 
           )}
           {overdue.length > 0 && (
             <div className="mb-3 rounded-2xl bg-rose-50/70 p-2 ring-1 ring-inset ring-rose-100">
-              <p className="px-1.5 pb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-rose-600">Overdue · {overdue.length}</p>
+              <p className="px-1.5 pb-1 text-[0.7333rem] font-semibold uppercase tracking-[0.08em] text-rose-600">Overdue · {overdue.length}</p>
               {overdue.map((a) => (
                 <AgendaRow key={a.id} a={a} late showOwner={showOwner} onOpen={() => onOpen(a)} />
               ))}
@@ -334,7 +334,7 @@ function TodayCard({ items, overdue, waiting, loading, showOwner, onOpen, onAdd 
           {!sorted.length ? (
             <p className="hidden rounded-2xl border border-dashed border-slate-200 px-4 py-8 text-center text-sm text-slate-400 lg:block">{waiting.length || overdue.length ? 'Nothing else planned today.' : 'Nothing planned today.'}</p>
           ) : (
-            <ol className="relative hidden space-y-1 lg:block before:absolute before:bottom-3 before:left-[58px] before:top-3 before:w-px before:bg-slate-100">
+            <ol className="relative hidden space-y-1 lg:block before:absolute before:bottom-3 before:left-[3.8667rem] before:top-3 before:w-px before:bg-slate-100">
               {sorted.map((a, i) => (
                 <li key={a.id}>
                   {i === nowAt && <NowLine />}
@@ -361,8 +361,8 @@ function WaitingRow({ a, showOwner, onOpen }: { a: AgendaItem; showOwner: boolea
     <div className="rounded-xl px-1.5 py-2 transition hover:bg-amber-100/50">
       <button onClick={onOpen} className="flex w-full items-start gap-3 text-left">
         <span className="w-11 shrink-0 whitespace-nowrap pt-0.5 text-right tabular-nums text-amber-800">
-          <span className="block text-[11px] font-semibold">{new Date(a.scheduledAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</span>
-          <span className="block text-[10px] font-normal text-amber-700/80">{waitText(a.scheduledAt)} ago</span>
+          <span className="block text-[0.7333rem] font-semibold">{new Date(a.scheduledAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</span>
+          <span className="block text-[0.6667rem] font-normal text-amber-700/80">{waitText(a.scheduledAt)} ago</span>
         </span>
         <span className={clsx('mt-1 h-2.5 w-2.5 shrink-0 rounded-full', k.dot)} />
         <span className="min-w-0 flex-1">
@@ -372,7 +372,7 @@ function WaitingRow({ a, showOwner, onOpen }: { a: AgendaItem; showOwner: boolea
           </span>
         </span>
       </button>
-      <div className="mt-1.5 flex items-center gap-2 pl-[68px]">
+      <div className="mt-1.5 flex items-center gap-2 pl-[4.5333rem]">
         <RecordOutcomeButton size="sm" item={a} />
         {showOwner && a.owner && <OwnerChip name={a.owner.name} className="ml-auto" />}
       </div>
@@ -382,10 +382,10 @@ function WaitingRow({ a, showOwner, onOpen }: { a: AgendaItem; showOwner: boolea
 
 function NowLine() {
   return (
-    <div className="relative my-1 flex items-center gap-2 pl-[52px]" aria-label="Now">
+    <div className="relative my-1 flex items-center gap-2 pl-[3.4667rem]" aria-label="Now">
       <span className="h-3 w-3 rounded-full bg-rose-500 ring-4 ring-rose-100" />
       <span className="h-px flex-1 bg-rose-300" />
-      <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-rose-500">Now</span>
+      <span className="text-[0.6667rem] font-semibold uppercase tracking-[0.08em] text-rose-500">Now</span>
     </div>
   );
 }
@@ -397,7 +397,7 @@ function AgendaRow({ a, late, showOwner, onOpen }: { a: AgendaItem; late?: boole
   const missed = !done && new Date(a.scheduledAt) < new Date();
   return (
     <button onClick={onOpen} className={clsx('relative flex w-full items-start gap-3 rounded-xl px-1.5 py-2 text-left transition hover:bg-slate-50', done && 'opacity-55')}>
-      <span className={clsx('w-11 shrink-0 whitespace-nowrap pt-0.5 text-right text-[11px] font-semibold tabular-nums', missed ? 'text-rose-600' : 'text-slate-700')} title={missed ? 'Missed' : undefined}>
+      <span className={clsx('w-11 shrink-0 whitespace-nowrap pt-0.5 text-right text-[0.7333rem] font-semibold tabular-nums', missed ? 'text-rose-600' : 'text-slate-700')} title={missed ? 'Missed' : undefined}>
         {late ? new Date(a.scheduledAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : formatTime(a.scheduledAt).replace(' ', '')}
       </span>
       <span className={clsx('relative z-10 mt-1 flex h-2.5 w-2.5 shrink-0 items-center justify-center rounded-full ring-4 ring-white', done ? 'bg-slate-300' : k.dot)} />
@@ -409,7 +409,7 @@ function AgendaRow({ a, late, showOwner, onOpen }: { a: AgendaItem; late?: boole
         <span className="block truncate text-xs text-slate-500">
           {ACTIVITY_LABEL[a.type]} · {a.properties[0]?.title ?? a.title}
         </span>
-        {showOwner && a.owner && <span className="block truncate text-[11px] text-slate-400">{a.owner.name}</span>}
+        {showOwner && a.owner && <span className="block truncate text-[0.7333rem] text-slate-400">{a.owner.name}</span>}
       </span>
     </button>
   );

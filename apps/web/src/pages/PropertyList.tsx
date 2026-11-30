@@ -170,7 +170,7 @@ export function PropertyList({ switcher }: { switcher?: React.ReactNode }) {
       )}
 
       {/* Status tabs with counts; empty ones are hidden. */}
-      {/* From 1280px: status tabs left, filters/sort/view right, one shared line under both.
+      {/* From xl (1152px): status tabs left, filters/sort/view right, one shared line under both.
           Narrower: the controls sit on their own line above the tabs. */}
       <div className="mt-4 flex flex-wrap items-end">
       <div className="order-2 flex w-full min-w-0 flex-wrap items-end gap-1 border-b border-slate-200 xl:order-1 xl:w-auto xl:flex-1" role="tablist" aria-label="Status">
@@ -184,7 +184,7 @@ export function PropertyList({ switcher }: { switcher?: React.ReactNode }) {
             className={clsx('-mb-px flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2 text-sm transition', status === t.key ? 'border-brand-600 font-semibold text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-800')}
           >
             {t.label}
-            <span className={clsx('rounded-full px-1.5 text-[11px]', status === t.key ? 'bg-brand-50 text-brand-800' : 'bg-slate-100 text-slate-500')}>{res.data?.counts?.[t.key] ?? '–'}</span>
+            <span className={clsx('rounded-full px-1.5 text-[0.7333rem]', status === t.key ? 'bg-brand-50 text-brand-800' : 'bg-slate-100 text-slate-500')}>{res.data?.counts?.[t.key] ?? '–'}</span>
           </button>
         ))}
       </div>
@@ -341,7 +341,7 @@ function Filters({
         {() => (
           <div className="space-y-3">
             <div>
-              <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">City</p>
+              <p className="mb-1.5 text-[0.7333rem] font-semibold uppercase tracking-[0.08em] text-slate-400">City</p>
               <div className="flex flex-wrap gap-1.5">
                 {(places.data?.cities ?? []).map((c) => (
                   <Choice key={c} on={city === c} onClick={() => update({ city: city === c ? null : c })}>
@@ -351,7 +351,7 @@ function Filters({
               </div>
             </div>
             <div>
-              <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">Locality</p>
+              <p className="mb-1.5 text-[0.7333rem] font-semibold uppercase tracking-[0.08em] text-slate-400">Locality</p>
               <input aria-label="Find a locality" value={locFind} onChange={(e) => setLocFind(e.target.value)} placeholder="Find a locality…" className="input mb-2 py-1.5 text-xs" />
               <div className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto">
                 {locs.map((l) => (
@@ -409,7 +409,7 @@ function Filters({
         {() => (
           <div className="space-y-3">
             <div>
-              <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">For</p>
+              <p className="mb-1.5 text-[0.7333rem] font-semibold uppercase tracking-[0.08em] text-slate-400">For</p>
               <div className="flex flex-wrap gap-1.5">
                 {[
                   ['sale', 'Sale'],
@@ -423,7 +423,7 @@ function Filters({
               </div>
             </div>
             <div>
-              <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">Bedrooms</p>
+              <p className="mb-1.5 text-[0.7333rem] font-semibold uppercase tracking-[0.08em] text-slate-400">Bedrooms</p>
               <div className="flex flex-wrap gap-1.5">
                 {[1, 2, 3, 4].map((n) => (
                   <Choice key={n} on={beds === n} onClick={() => update({ beds: beds === n ? null : String(n) })}>
@@ -566,7 +566,7 @@ function PropertyTable({ rows }: { rows: Row[] }) {
   return (
     <Card className="overflow-x-auto rounded-3xl">
       <table className="w-full text-sm">
-        <thead className="border-b border-slate-100 bg-slate-50/70 text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">
+        <thead className="border-b border-slate-100 bg-slate-50/70 text-left text-[0.7333rem] font-semibold uppercase tracking-[0.08em] text-slate-400">
           <tr>
             <th className="px-4 py-2.5">Property</th>
             <th className="hidden px-2 py-2.5 xl:table-cell">Location</th>
@@ -592,7 +592,7 @@ function PropertyTable({ rows }: { rows: Row[] }) {
                       {p.title}
                     </Link>
                     <span className="block truncate text-xs text-slate-500">
-                      <span className="font-mono text-[11px]">{p.code}</span> · {PROPERTY_TYPE_LABEL[p.type]}
+                      <span className="font-mono text-[0.7333rem]">{p.code}</span> · {PROPERTY_TYPE_LABEL[p.type]}
                       {p.purpose !== 'sale' && ` · For ${p.purpose}`}
                       <span className="xl:hidden"> · {p.locality || p.city}</span>
                     </span>
@@ -614,7 +614,7 @@ function PropertyTable({ rows }: { rows: Row[] }) {
               </td>
               <td className="hidden whitespace-nowrap px-2 py-2.5 text-right sm:table-cell">
                 <span className="block font-semibold text-slate-900">{priceLabel(p)}</span>
-                {rate(p) && <span className="block text-[11px] text-slate-400">{rateIn(p).format(rate(p)!)}/{rateIn(p).unit}</span>}
+                {rate(p) && <span className="block text-[0.7333rem] text-slate-400">{rateIn(p).format(rate(p)!)}/{rateIn(p).unit}</span>}
               </td>
               <td className="hidden px-2 py-2.5 sm:table-cell">
                 <StatusBadge p={p} />
@@ -649,7 +649,7 @@ function Specs({ p }: { p: Row }) {
     const baths = n('bathrooms');
     if (!beds && !baths) return null;
     return (
-      <span className="mt-0.5 flex items-center justify-end gap-1.5 text-[11px] text-slate-500">
+      <span className="mt-0.5 flex items-center justify-end gap-1.5 text-[0.7333rem] text-slate-500">
         {beds && (
           <span className={item} title={`${beds} bedroom${beds === 1 ? '' : 's'}`}>
             <BedDouble className="h-3.5 w-3.5 text-slate-400" aria-hidden /> {beds}<span className="sr-only"> bedroom{beds === 1 ? '' : 's'}</span>
@@ -669,7 +669,7 @@ function Specs({ p }: { p: Row }) {
     const width = n('width');
     if (!length || !width) return null;
     return (
-      <span className="mt-0.5 flex items-center justify-end gap-1 text-[11px] text-slate-500" title={`${length} ft long, ${width} ft wide`}>
+      <span className="mt-0.5 flex items-center justify-end gap-1 text-[0.7333rem] text-slate-500" title={`${length} ft long, ${width} ft wide`}>
         <Ruler className="h-3.5 w-3.5 text-slate-400" /> {length} × {width}
       </span>
     );

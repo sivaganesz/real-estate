@@ -84,7 +84,7 @@ export function AssistantPage() {
   ];
 
   return (
-    <div className="relative flex h-[calc(100dvh-11.5rem)] min-h-[520px] flex-col overflow-hidden rounded-[2rem] border border-slate-200/70 bg-white shadow-card sm:flex-row lg:h-[calc(100dvh-7.75rem)]">
+    <div className="relative flex h-[calc(100dvh-11.5rem)] min-h-[34.6667rem] flex-col overflow-hidden rounded-[2rem] border border-slate-200/70 bg-white shadow-card sm:flex-row lg:h-[calc(100dvh-7.75rem)]">
       {/* A soft glow rising from the input. */}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-[radial-gradient(60%_60%_at_50%_100%,rgba(124,108,242,0.16),transparent),radial-gradient(40%_40%_at_20%_100%,rgba(20,184,166,0.10),transparent)]" />
 
@@ -102,7 +102,7 @@ export function AssistantPage() {
       </div>
 
       {rail && (
-        <aside className="absolute inset-y-0 left-0 z-20 flex w-72 max-w-[85%] flex-col border-r border-slate-100 bg-white p-4 shadow-pop sm:left-[72px]">
+        <aside className="absolute inset-y-0 left-0 z-20 flex w-72 max-w-[85%] flex-col border-r border-slate-100 bg-white p-4 shadow-pop sm:left-[4.8rem]">
           <div className="mb-3 flex items-center justify-between">
             <p className="text-sm font-semibold text-slate-900">{rail === 'search' ? 'Search chats' : 'Past chats'}</p>
             <button onClick={() => setRail(null)} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Close">
@@ -115,7 +115,7 @@ export function AssistantPage() {
               <li key={c.id} className={clsx('group flex items-center gap-1 rounded-xl px-1', c.id === a.chatId && 'bg-slate-100')}>
                 <button onClick={() => { a.openChat(c.id); setRail(null); }} className="min-w-0 flex-1 px-2 py-2 text-left">
                   <span className="block truncate text-sm text-slate-800">{c.title}</span>
-                  <span className="block text-[11px] text-slate-400">{relativeDay(c.at)}</span>
+                  <span className="block text-[0.7333rem] text-slate-400">{relativeDay(c.at)}</span>
                 </button>
                 <button onClick={() => a.removeChat(c.id)} className="rounded-lg p-1.5 text-slate-300 opacity-0 transition hover:text-rose-600 group-hover:opacity-100" aria-label={`Delete “${c.title}”`}>
                   <Trash2 className="h-3.5 w-3.5" />
@@ -193,7 +193,7 @@ export function AssistantPage() {
                     }
                   }}
                   placeholder="Ask me anything…"
-                  className="max-h-40 min-h-[36px] min-w-0 flex-1 resize-none border-0 bg-transparent px-1 py-2 text-[15px] shadow-none outline-none placeholder:text-slate-400 focus:border-0 focus:outline-none focus:ring-0"
+                  className="max-h-40 min-h-[2.4rem] min-w-0 flex-1 resize-none border-0 bg-transparent px-1 py-2 text-[1rem] shadow-none outline-none placeholder:text-slate-400 focus:border-0 focus:outline-none focus:ring-0"
                 />
                 <VoiceButton onText={(t) => setDraft((d) => (d ? `${d} ${t}` : t))} />
                 <button onClick={() => send()} disabled={!draft.trim() || a.pending} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-ai-600 to-brand-600 text-white shadow-sm transition hover:opacity-90 disabled:opacity-40" aria-label="Send">
@@ -201,7 +201,7 @@ export function AssistantPage() {
                 </button>
               </div>
             </div>
-            <p className="mt-2 text-center text-[11px] text-slate-400">Answers come from your live data and your role's permissions. Changes always wait for your confirmation.</p>
+            <p className="mt-2 text-center text-[0.7333rem] text-slate-400">Answers come from your live data and your role's permissions. Changes always wait for your confirmation.</p>
           </div>
         </div>
       </div>

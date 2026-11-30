@@ -65,7 +65,7 @@ export function Priorities({ rows, loading, className }: { rows: PriorityRow[]; 
             className={clsx(pill, 'shrink-0', tab === t.value ? 'bg-brand-700 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70')}
           >
             {t.label}
-            <span className={clsx('rounded-full px-1.5 text-[11px] tabular-nums', tab === t.value ? 'bg-white/20' : 'bg-white text-slate-500')}>{count(t.value)}</span>
+            <span className={clsx('rounded-full px-1.5 text-[0.7333rem] tabular-nums', tab === t.value ? 'bg-white/20' : 'bg-white text-slate-500')}>{count(t.value)}</span>
           </button>
         ))}
       </div>

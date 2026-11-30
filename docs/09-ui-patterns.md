@@ -108,11 +108,14 @@ Registration happens in `features/*.tsx`, e.g.
 
 - Executives and managers get the top navbar; admins get the sidebar, which folds to an icon rail (the button beside the logo; names show on hover; remembered on the device under `sidebarCollapsed`).
 - Pages and the top bar share one width, `PAGE_WIDTH` in `components/Layout.tsx` (`max-w-[1600px]`), with a small side gutter.
-- Desktop (1024 px and wider) uses a 15 px base font, so everything set in rem is about 6% smaller; phones keep 16 px so form fields never zoom on iOS. Sizes in px (`text-[11px]`, `w-[420px]`) do not scale.
+- Desktop (1024 px and wider) uses a 13.5 px base font, so 100% browser zoom looks the way 90% did on the old 15 px base. Phones keep 16 px so form fields never zoom on iOS.
+- Write sizes in rem, never px: arbitrary values are `px / 15` rem (`text-[0.7333rem]` is the old 11 px), so they follow the base font. Only hairlines stay in px (borders, rings, shadows, clip shapes).
+- `xl` is 1152 px and `2xl` 1382 px (10% under Tailwind's defaults, matching the smaller base). Wide-screen hooks use the same number: `useMedia('(min-width: 1152px)')`.
+- Page grids use `grid-cols-1` on phones so a wide row (a scrolling tab strip) can't stretch the column past the screen.
 
 ## 6. Phones
 
 - The sidebar becomes a bottom bar; the role switch is a *Role* tab there.
-- Preview panels show only at 1280 px and wider (`useMedia('(min-width: 1280px)')`); below that a row opens the full page.
+- Preview panels show only at 1152 px and wider (`useMedia('(min-width: 1152px)')`); below that a row opens the full page.
 - Pipeline cards move through their *Move to…* menu (touch drag isn't supported).
 - The Calendar shows a day picker; the Today card keeps only the overdue part.

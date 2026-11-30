@@ -47,7 +47,7 @@ export function PropertyCard({ p, footer, compact }: { p: Property; footer?: Rea
           )}
           {p.purpose !== 'sale' && <Badge className="bg-white/95 capitalize shadow-sm">For {p.purpose}</Badge>}
         </div>
-        {p.media.length > 1 && <span className="absolute bottom-2 right-2 rounded-md bg-black/50 px-1.5 py-0.5 text-[10px] text-white">{p.media.length} photos</span>}
+        {p.media.length > 1 && <span className="absolute bottom-2 right-2 rounded-md bg-black/50 px-1.5 py-0.5 text-[0.6667rem] text-white">{p.media.length} photos</span>}
       </div>
       <div className="flex flex-1 flex-col p-3.5">
         <p className="text-lg font-semibold tracking-tight text-slate-900">{priceLabel(p)}</p>
@@ -56,13 +56,13 @@ export function PropertyCard({ p, footer, compact }: { p: Property; footer?: Rea
         {facts.length > 0 && (
           <div className="mt-2.5 flex flex-wrap gap-1">
             {facts.map((f) => (
-              <span key={f} className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-600">
+              <span key={f} className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[0.7333rem] text-slate-600">
                 {f}
               </span>
             ))}
           </div>
         )}
-        {p.listing === 'draft' && !p.readiness.ready && <p className="mt-2 text-[11px] text-amber-700">Needs {p.readiness.missing.map((m) => m.label.toLowerCase()).join(', ')}</p>}
+        {p.listing === 'draft' && !p.readiness.ready && <p className="mt-2 text-[0.7333rem] text-amber-700">Needs {p.readiness.missing.map((m) => m.label.toLowerCase()).join(', ')}</p>}
         {footer && <div className="mt-auto pt-3">{footer}</div>}
       </div>
     </Link>

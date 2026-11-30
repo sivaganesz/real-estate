@@ -172,7 +172,7 @@ export function PipelineBoard({ owner, q }: { owner: string; q: string }) {
         ))}
       </div>
 
-      <div id="board-columns" className="grid scroll-mt-24 items-start gap-3 md:auto-cols-[minmax(212px,1fr)] md:grid-flow-col md:overflow-x-auto md:pb-1">
+      <div id="board-columns" className="grid scroll-mt-24 items-start gap-3 md:auto-cols-[minmax(14.1333rem,1fr)] md:grid-flow-col md:overflow-x-auto md:pb-1">
       {open.map((c) => {
         const shown = c.leads.filter(test);
         return (
@@ -247,7 +247,7 @@ function FlowPanel({ cols, open, insights: d, onPick }: { cols: Column[]; open: 
           </p>
         </div>
         <div className="-mx-5 overflow-x-auto px-5">
-          <div className="relative min-w-[560px]">
+          <div className="relative min-w-[37.3333rem]">
             <div className="grid grid-cols-6">
               {FLOW_STAGES.map((s, i) => (
                 <p key={s} className={clsx('flex items-center justify-center gap-1.5 px-2 text-xs font-medium transition', hover === i ? 'text-slate-900' : 'text-slate-500')}>
@@ -289,7 +289,7 @@ function FlowPanel({ cols, open, insights: d, onPick }: { cols: Column[]; open: 
               {FLOW_STAGES.slice(0, -1).map((s, i) => (
                 <span
                   key={s}
-                  className={clsx('pointer-events-none absolute bottom-0 -translate-x-1/2 rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums ring-1', i === weakest ? 'bg-rose-50 text-rose-700 ring-rose-200' : 'bg-white text-slate-500 ring-slate-200')}
+                  className={clsx('pointer-events-none absolute bottom-0 -translate-x-1/2 rounded-full px-1.5 py-0.5 text-[0.6667rem] font-semibold tabular-nums ring-1', i === weakest ? 'bg-rose-50 text-rose-700 ring-rose-200' : 'bg-white text-slate-500 ring-slate-200')}
                   style={/* scan-ok: sits on the join between two stages */ { left: `${((i + 1) / 6) * 100}%` }}
                   title={`${STAGE_META[s].label} → ${STAGE_META[FLOW_STAGES[i + 1]].label}`}
                 >
@@ -306,7 +306,7 @@ function FlowPanel({ cols, open, insights: d, onPick }: { cols: Column[]; open: 
                     {n > 0 && (
                       <>
                         <span className="h-3 w-px bg-gradient-to-b from-rose-200 to-rose-400" />
-                        <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700 ring-1 ring-rose-200" title={`${n} lead${n === 1 ? '' : 's'} lost at ${STAGE_META[s].label} in 90 days`}>
+                        <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-[0.6667rem] font-semibold text-rose-700 ring-1 ring-rose-200" title={`${n} lead${n === 1 ? '' : 's'} lost at ${STAGE_META[s].label} in 90 days`}>
                           <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
                           {n} lost
                         </span>
@@ -320,7 +320,7 @@ function FlowPanel({ cols, open, insights: d, onPick }: { cols: Column[]; open: 
               {FLOW_STAGES.map((s, i) => (
                 <div key={s} className="px-2 text-center">
                   <p className="text-lg font-semibold tabular-nums text-slate-900">{now[i].length}</p>
-                  <p className="truncate text-[11px] text-slate-500">{valueOf(now[i]) ? formatINR(valueOf(now[i])) : s === 'booked' ? 'last 30 days' : '—'}</p>
+                  <p className="truncate text-[0.7333rem] text-slate-500">{valueOf(now[i]) ? formatINR(valueOf(now[i])) : s === 'booked' ? 'last 30 days' : '—'}</p>
                 </div>
               ))}
             </div>
@@ -372,12 +372,12 @@ function Lane({ c, shown, filtered, over, flash, phone, drop, children }: { c: C
             </span>
           )}
         </div>
-        {stuck > 0 && <p className="mt-1.5 text-[11px] font-medium text-amber-700">{stuck} stuck too long</p>}
+        {stuck > 0 && <p className="mt-1.5 text-[0.7333rem] font-medium text-amber-700">{stuck} stuck too long</p>}
       </header>
       <div className="flex flex-1 flex-col gap-2.5 p-2.5 md:max-h-[72vh] md:overflow-y-auto">
         {children}
         {!shown.length && (
-          <p className={clsx('flex min-h-[120px] items-center justify-center rounded-2xl border-2 border-dashed px-3 text-center text-xs', over ? 'border-brand-300 text-brand-700' : 'border-slate-200 text-slate-400')}>
+          <p className={clsx('flex min-h-[8rem] items-center justify-center rounded-2xl border-2 border-dashed px-3 text-center text-xs', over ? 'border-brand-300 text-brand-700' : 'border-slate-200 text-slate-400')}>
             {filtered && c.leads.length ? 'None here for this filter' : over ? 'Drop to move here' : c.entry}
           </p>
         )}
@@ -389,7 +389,7 @@ function Lane({ c, shown, filtered, over, flash, phone, drop, children }: { c: C
 /** The next step as a small chip: red when overdue, amber today, grey later. */
 function NextChip({ l }: { l: Lead }) {
   const due = l.nextAction?.dueAt;
-  const base = 'inline-flex min-w-0 max-w-full items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium';
+  const base = 'inline-flex min-w-0 max-w-full items-center gap-1 rounded-md px-1.5 py-0.5 text-[0.7333rem] font-medium';
   if (!due) return <span className={clsx(base, 'bg-amber-50 text-amber-800')}>No next step</span>;
   const what = l.nextAction?.title ?? ACTIVITY_LABEL[l.nextAction?.type as ActivityType] ?? 'Follow-up';
   return (
@@ -420,7 +420,7 @@ function LeadCard({ l, showOwner, dragging, drag, onMove }: { l: Lead; showOwner
           <Link to={`/leads/${l.id}`} className="block truncate text-sm font-semibold text-slate-900 outline-none after:absolute after:inset-0 focus-visible:after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-brand-500">
             {l.name}
           </Link>
-          <p className="flex items-center gap-1 truncate text-[11px] text-slate-500">
+          <p className="flex items-center gap-1 truncate text-[0.7333rem] text-slate-500">
             {l.score >= HOT_SCORE && <Flame className="h-3 w-3 shrink-0 text-emerald-600" aria-label="Hot lead" />}
             {SEGMENT_LABEL[l.segment]}
           </p>
@@ -431,7 +431,7 @@ function LeadCard({ l, showOwner, dragging, drag, onMove }: { l: Lead; showOwner
       <div className="mt-2.5">
         <NextChip l={l} />
       </div>
-      <div className="mt-3 flex items-center gap-2 border-t border-slate-100 pt-2.5 text-[11px]">
+      <div className="mt-3 flex items-center gap-2 border-t border-slate-100 pt-2.5 text-[0.7333rem]">
         {showOwner ? (
           l.ownerName ? (
             <span className="flex min-w-0 items-center gap-1.5 text-slate-500">
@@ -547,7 +547,7 @@ function Outcomes({ booked, lost, open, insights: d, over, flash, drop, drag, dr
             <Check className="h-3.5 w-3.5" /> Booked · 30 days
           </p>
           {compare && deals.data && (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-medium ring-1 ring-white/20 backdrop-blur" title="Against the 30 days before">
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 text-[0.7333rem] font-medium ring-1 ring-white/20 backdrop-blur" title="Against the 30 days before">
               {diff > 0 ? <TrendingUp className="h-3 w-3" /> : diff < 0 ? <TrendingDown className="h-3 w-3" /> : null}
               {diff === 0 ? 'Same as before' : `${diff > 0 ? '+' : '−'}${Math.abs(diff)} vs before`}
             </span>
@@ -590,15 +590,15 @@ function Outcomes({ booked, lost, open, insights: d, over, flash, drop, drag, dr
           {lostN > 0 && <AvatarStack leads={lost.leads} tone="light" label={(l) => `${l.name} · ${l.lostReason ?? 'lost'} · drag onto a column to reopen`} drag={drag} dragging={dragging} />}
         </div>
         <div className="mt-auto pt-3" role="img" aria-label={`Where, 90 days: ${byStage.map((x) => `${x.n} at ${STAGE_META[x.s].label}`).join(', ')}`}>
-          <p className="mb-1.5 text-[11px] font-medium text-slate-400">Where · furthest stage reached, 90 days</p>
+          <p className="mb-1.5 text-[0.7333rem] font-medium text-slate-400">Where · furthest stage reached, 90 days</p>
           <div className="grid grid-cols-5 items-end gap-1">
             {byStage.map(({ s, n }) => (
               <div key={s} className="flex min-w-0 flex-col items-center gap-1" title={`${n} lost at ${STAGE_META[s].label}`}>
-                <span className={clsx('text-[11px] font-semibold tabular-nums', n ? 'text-rose-600' : 'text-slate-300')}>{n}</span>
+                <span className={clsx('text-[0.7333rem] font-semibold tabular-nums', n ? 'text-rose-600' : 'text-slate-300')}>{n}</span>
                 <span className="flex h-9 w-full items-end justify-center">
-                  <span className={clsx('w-full max-w-[36px] rounded-t-lg', n ? 'bg-gradient-to-t from-rose-500 to-rose-300' : 'bg-slate-100')} style={/* scan-ok: bar height is the count */ { height: `${n ? 10 + (n / stageTop) * 26 : 3}px` }} />
+                  <span className={clsx('w-full max-w-[2.4rem] rounded-t-lg', n ? 'bg-gradient-to-t from-rose-500 to-rose-300' : 'bg-slate-100')} style={/* scan-ok: bar height is the count */ { height: `${n ? 10 + (n / stageTop) * 26 : 3}px` }} />
                 </span>
-                <span className="w-full truncate text-center text-[11px] leading-tight text-slate-500">{SHORT_STAGE[s] ?? STAGE_META[s].label}</span>
+                <span className="w-full truncate text-center text-[0.7333rem] leading-tight text-slate-500">{SHORT_STAGE[s] ?? STAGE_META[s].label}</span>
               </div>
             ))}
           </div>
@@ -621,7 +621,7 @@ function StatusTile({ icon, label, value, sub, valueTone = 'text-slate-900', onC
         <span className={clsx('block text-2xl font-semibold leading-tight tracking-tight tabular-nums', valueTone)}>{value}</span>
         <span className="mt-0.5 block truncate text-xs text-slate-500">{sub}</span>
         {children}
-        {onClick && action && <span className="mt-1.5 flex items-center gap-1 text-[11px] font-medium text-brand-700 opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100">{action} →</span>}
+        {onClick && action && <span className="mt-1.5 flex items-center gap-1 text-[0.7333rem] font-medium text-brand-700 opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100">{action} →</span>}
       </span>
     </>
   );
@@ -637,7 +637,7 @@ function StatusTile({ icon, label, value, sub, valueTone = 'text-slate-900', onC
 
 /** A small dark tooltip; its parent shows it on hover or focus. */
 function Tip({ className, children }: { className?: string; children: React.ReactNode }) {
-  return <span className={clsx('pointer-events-none absolute z-20 whitespace-nowrap rounded-lg bg-slate-900 px-2.5 py-1.5 text-[11px] font-medium text-white opacity-0 shadow-pop transition', className)}>{children}</span>;
+  return <span className={clsx('pointer-events-none absolute z-20 whitespace-nowrap rounded-lg bg-slate-900 px-2.5 py-1.5 text-[0.7333rem] font-medium text-white opacity-0 shadow-pop transition', className)}>{children}</span>;
 }
 
 /** The three most recent leads as overlapping avatars, then "+N". Hover one for its name; click to open it. */
@@ -652,7 +652,7 @@ function AvatarStack({ leads, tone, label, drag, dragging }: { leads: Lead[]; to
         <li key={l.id} {...(drag ? drag(l) : {})} className={clsx('group/av relative transition hover:z-40 focus-within:z-40', ['z-30', 'z-20', 'z-10'][i], i > 0 && '-ml-3', drag && 'cursor-grab active:cursor-grabbing', dragging?.id === l.id && 'opacity-40')}>
           <Link to={`/leads/${l.id}`} aria-label={label(l)} className={clsx('block rounded-full ring-[3px] transition duration-200 group-hover/av:-translate-y-1 group-focus-within/av:-translate-y-1', ring)}>
             <span
-              className="flex h-9 w-9 items-center justify-center rounded-full text-[11px] font-semibold"
+              className="flex h-9 w-9 items-center justify-center rounded-full text-[0.7333rem] font-semibold"
               style={/* scan-ok: avatar colour is worked out from the name */ avatarColours(l.name, tone)}
             >
               {initials(l.name)}
@@ -662,7 +662,7 @@ function AvatarStack({ leads, tone, label, drag, dragging }: { leads: Lead[]; to
         </li>
       ))}
       {more > 0 && (
-        <li className={clsx('-ml-3 flex h-9 w-9 items-center justify-center rounded-full text-[11px] font-semibold ring-[3px]', ring, tone === 'dark' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600')} title={recent.slice(3).map((l) => l.name).join(', ')}>
+        <li className={clsx('-ml-3 flex h-9 w-9 items-center justify-center rounded-full text-[0.7333rem] font-semibold ring-[3px]', ring, tone === 'dark' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600')} title={recent.slice(3).map((l) => l.name).join(', ')}>
           +{more}
         </li>
       )}
@@ -706,8 +706,8 @@ function BuildUp({ leads, amount }: { leads: Lead[]; amount: (l: Lead) => number
   }
   line += ` L300,${56 - (run / total) * 48}`;
   return (
-    <div className="relative mt-2 flex min-h-[44px] flex-1 flex-col" aria-hidden>
-      <svg viewBox="0 0 300 60" preserveAspectRatio="none" className="min-h-[32px] w-full flex-1">
+    <div className="relative mt-2 flex min-h-[2.9333rem] flex-1 flex-col" aria-hidden>
+      <svg viewBox="0 0 300 60" preserveAspectRatio="none" className="min-h-[2.1333rem] w-full flex-1">
         <defs>
           <linearGradient id="build-up" x1="0" x2="0" y1="0" y2="1">
             <stop offset="0%" stopColor="white" stopOpacity="0.35" />
@@ -717,7 +717,7 @@ function BuildUp({ leads, amount }: { leads: Lead[]; amount: (l: Lead) => number
         <path d={`${line} L300,60 L0,60 Z`} fill="url(#build-up)" />
         <path d={line} fill="none" stroke="white" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
       </svg>
-      <div className="flex justify-between text-[10px] text-emerald-50/60">
+      <div className="flex justify-between text-[0.6667rem] text-emerald-50/60">
         <span>30 days ago</span>
         <span>Today</span>
       </div>
@@ -887,7 +887,7 @@ function StageBar({ lead }: { lead: Lead }) {
     <section className="card rounded-3xl p-5">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <p className="min-w-0 flex-1 text-sm text-slate-500">
-          <span className="mr-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">Sales stage</span>
+          <span className="mr-2 text-[0.7333rem] font-semibold uppercase tracking-[0.08em] text-slate-500">Sales stage</span>
           <span className={clsx('font-semibold', lost ? 'text-rose-600' : 'text-brand-700')}>{STAGE_META[lead.stage].label}</span> · since {since} · {lead.daysInStage} day{lead.daysInStage === 1 ? '' : 's'}
         </p>
         {can('lead.assign') && !lost && lead.stage !== 'booked' && <AssignControl lead={{ id: lead.id, name: lead.name, ownerId: lead.ownerId }} className="hidden lg:inline-flex" />}
@@ -909,7 +909,7 @@ function StageBar({ lead }: { lead: Lead }) {
           const current = s === lead.stage;
           const label = STEP_LABEL[s] ?? STAGE_META[s].label;
           return (
-            <li key={s} className={clsx('min-w-[104px] flex-1', i > 0 && '-ml-2')}>
+            <li key={s} className={clsx('min-w-[6.9333rem] flex-1', i > 0 && '-ml-2')}>
               <button
                 disabled={lost || s === 'booked' || current}
                 onClick={() => move.mutate({ lead, to: s })}

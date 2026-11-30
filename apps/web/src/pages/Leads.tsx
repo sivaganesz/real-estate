@@ -115,7 +115,7 @@ export function Leads() {
   const ordered = groups.flatMap((g) => g.items);
 
   // Wide screens show the chosen lead beside the list; narrower ones open its page.
-  const wide = useMedia('(min-width: 1280px)');
+  const wide = useMedia('(min-width: 1152px)');
   const [picked, setPicked] = useState<string | null>(null);
   const selected = ordered.find((l) => l.id === picked) ?? ordered[0];
 
@@ -170,7 +170,7 @@ export function Leads() {
       {view === 'board' && BoardView ? (
         <>
           <div className="mb-4 flex flex-wrap items-center gap-2">
-            <SearchBox q={q} onSearch={(v) => update({ q: v || null })} className="min-w-[220px] flex-1" />
+            <SearchBox q={q} onSearch={(v) => update({ q: v || null })} className="min-w-[14.6667rem] flex-1" />
             {manager && <OwnerSelect value={owner} onChange={(v) => update({ owner: v || null })} className="w-auto py-2" />}
           </div>
           <BoardView owner={owner} q={q} />
@@ -194,7 +194,7 @@ export function Leads() {
             })}
           </div>
 
-          <div className="mt-4 grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+          <div className="mt-4 grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_24rem]">
             <section className="min-w-0 rounded-3xl border border-slate-200/80 bg-white shadow-card">
               <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 p-3">
                 <div className="-mx-1 flex max-w-full items-center gap-0.5 overflow-x-auto whitespace-nowrap px-1" role="tablist" aria-label="Lead groups">
@@ -225,7 +225,7 @@ export function Leads() {
                       <>
                         <SlidersHorizontal className="h-4 w-4" />
                         <span className="hidden sm:inline xl:hidden 2xl:inline">Filter</span>
-                        {!!filters && <span className="rounded-full bg-brand-700 px-1.5 text-[11px] text-white">{filters}</span>}
+                        {!!filters && <span className="rounded-full bg-brand-700 px-1.5 text-[0.7333rem] text-white">{filters}</span>}
                       </>
                     )}
                   >
@@ -289,7 +289,7 @@ export function Leads() {
               ) : (
                 groups.map((g) => (
                   <div key={g.key}>
-                    <div className="flex items-center gap-2 border-b border-slate-100 bg-slate-50/60 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+                    <div className="flex items-center gap-2 border-b border-slate-100 bg-slate-50/60 px-4 py-2 text-[0.7333rem] font-semibold uppercase tracking-[0.08em] text-slate-500">
                       <span className={clsx('h-1.5 w-1.5 rounded-full', g.dot)} />
                       {g.label}
                       <span className="font-medium text-slate-400">{g.items.length}</span>
@@ -371,7 +371,7 @@ function ActiveTile({ active, booked, lost, onClick }: { active?: number; booked
             <span className="h-full bg-emerald-400" style={/* scan-ok: share booked */ { width: pct(booked) }} />
             <span className="h-full bg-rose-400" style={/* scan-ok: share lost */ { width: pct(lost) }} />
           </span>
-          <span className="relative mt-1.5 block truncate text-[11px] text-slate-500">
+          <span className="relative mt-1.5 block truncate text-[0.7333rem] text-slate-500">
             {booked} booked · {lost} lost
           </span>
         </>
@@ -452,7 +452,7 @@ function LeadRow({ l, selected, last, showOwner, canAssign, onUnassignedTab, onP
   // On the Unassigned tab every row needs an owner, so Assign is always in view.
   const needsOwner = !!onUnassignedTab && isOpen && canAssign;
   return (
-    <div className={clsx('group relative flex items-center gap-3 border-l-[3px] py-3 pl-[13px] pr-4 transition', selected ? 'border-brand-600 bg-brand-50/50' : 'border-transparent hover:bg-slate-50', last && 'rounded-b-3xl', 'hover:z-20 focus-within:z-20')}>
+    <div className={clsx('group relative flex items-center gap-3 border-l-[3px] py-3 pl-[calc(1rem-3px)] pr-4 transition', selected ? 'border-brand-600 bg-brand-50/50' : 'border-transparent hover:bg-slate-50', last && 'rounded-b-3xl', 'hover:z-20 focus-within:z-20')}>
       <Avatar name={l.name} soft />
       <div className="min-w-0 flex-1">
         <p className="flex items-center gap-1.5">
@@ -603,7 +603,7 @@ function LeadPreview({ lead: l, canAssign, onDone }: { lead: Lead; canAssign?: b
       {isOpen && (
         <div>
           <div className="mb-2 flex items-center justify-between gap-2">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">Best matches</p>
+            <p className="text-[0.7333rem] font-semibold uppercase tracking-[0.08em] text-slate-500">Best matches</p>
             {total > best.length && (
               <Link to={`/leads/${l.id}`} className="text-xs font-medium text-brand-700 hover:underline">
                 All {total}

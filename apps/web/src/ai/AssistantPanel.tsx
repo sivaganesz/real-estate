@@ -28,7 +28,7 @@ export function AssistantPanel() {
   const suggestions = a.context.suggestions ?? [];
 
   return (
-    <aside className="fixed inset-0 z-40 flex flex-col bg-white lg:inset-y-0 lg:left-auto lg:right-0 lg:w-[420px] lg:border-l lg:border-slate-200 lg:shadow-pop">
+    <aside className="fixed inset-0 z-40 flex flex-col bg-white lg:inset-y-0 lg:left-auto lg:right-0 lg:w-[28rem] lg:border-l lg:border-slate-200 lg:shadow-pop">
       <header className="flex items-center gap-2 border-b border-slate-100 px-4 py-3">
         <span className="rounded-lg bg-gradient-to-br from-ai-600 to-brand-600 p-1.5 text-white">
           <Sparkles className="h-4 w-4" />
@@ -93,14 +93,14 @@ export function AssistantPanel() {
               }
             }}
             placeholder="Ask, search or tell me what to do…"
-            className="max-h-32 min-h-[36px] flex-1 resize-none bg-transparent px-2 py-1.5 text-sm outline-none placeholder:text-slate-400"
+            className="max-h-32 min-h-[2.4rem] flex-1 resize-none bg-transparent px-2 py-1.5 text-sm outline-none placeholder:text-slate-400"
           />
           <VoiceButton onText={(t) => setDraft((d) => (d ? `${d} ${t}` : t))} />
           <button onClick={send} disabled={!draft.trim() || a.pending} className="rounded-xl bg-brand-700 p-2 text-white transition hover:bg-brand-800 disabled:opacity-40" aria-label="Send">
             <ArrowUp className="h-4 w-4" />
           </button>
         </div>
-        <p className="mt-1.5 text-center text-[11px] text-slate-400">Enter to send · Ctrl/⌘ K to open or close</p>
+        <p className="mt-1.5 text-center text-[0.7333rem] text-slate-400">Enter to send · Ctrl/⌘ K to open or close</p>
       </div>
     </aside>
   );
@@ -127,7 +127,7 @@ export function Conversation({ wide, onRecord }: { wide?: boolean; onRecord?: ()
               </span>
             )}
             <div className="min-w-0 flex-1 space-y-2">
-              <div className={clsx('text-sm', m.error ? 'rounded-2xl bg-rose-50 px-3.5 py-2.5 text-rose-700' : wide ? 'pt-1 text-[15px] text-slate-800' : 'max-w-[95%] rounded-2xl rounded-bl-md bg-slate-100 px-3.5 py-2.5 text-slate-800')}>
+              <div className={clsx('text-sm', m.error ? 'rounded-2xl bg-rose-50 px-3.5 py-2.5 text-rose-700' : wide ? 'pt-1 text-[1rem] text-slate-800' : 'max-w-[95%] rounded-2xl rounded-bl-md bg-slate-100 px-3.5 py-2.5 text-slate-800')}>
                 <RichText text={m.content} />
               </div>
               {m.done?.map((d) => (

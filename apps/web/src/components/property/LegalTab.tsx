@@ -94,7 +94,7 @@ export function LegalTab({ p, canEdit, canVerify }: { p: Property; canEdit: bool
           </p>
         </div>
         <div className="rounded-2xl bg-slate-50 px-4 py-2.5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">Buyers see</p>
+          <p className="text-[0.7333rem] font-semibold uppercase tracking-[0.08em] text-slate-400">Buyers see</p>
           <div className="mt-1 flex flex-wrap gap-1.5">
             {onListing.length ? (
               onListing.map((a) => (
@@ -156,7 +156,7 @@ export function LegalTab({ p, canEdit, canVerify }: { p: Property; canEdit: bool
                     </span>
                     <span className="min-w-0">
                       <span className="block truncate text-base font-semibold text-slate-900">{a.name}</span>
-                      <span className={clsx('mt-0.5 inline-block rounded-full px-2 py-0.5 text-[11px] font-medium', s.pill)}>{s.label}</span>
+                      <span className={clsx('mt-0.5 inline-block rounded-full px-2 py-0.5 text-[0.7333rem] font-medium', s.pill)}>{s.label}</span>
                     </span>
                   </div>
                   {/* Three short bars: claimed, uploaded, verified. */}
@@ -166,7 +166,7 @@ export function LegalTab({ p, canEdit, canVerify }: { p: Property; canEdit: bool
                         <span key={i} className={clsx('h-1.5 flex-1 rounded-full', i <= step ? s.bar : 'bg-slate-100')} />
                       ))}
                     </div>
-                    <div className="mt-1 flex justify-between text-[10px] text-slate-400">
+                    <div className="mt-1 flex justify-between text-[0.6667rem] text-slate-400">
                       <span>Claimed</span>
                       <span>Uploaded</span>
                       <span>Verified</span>
@@ -200,7 +200,7 @@ export function LegalTab({ p, canEdit, canVerify }: { p: Property; canEdit: bool
                 label="Add an approval"
                 wrapClass="h-full"
                 className="w-72"
-                buttonClass={(o) => clsx('flex h-full min-h-[150px] w-full flex-col items-center justify-center gap-2 rounded-3xl border-2 border-dashed p-4 text-sm font-medium transition', o ? 'border-brand-400 bg-brand-50/50 text-brand-800' : 'border-slate-200 text-slate-500 hover:border-brand-300 hover:text-brand-700')}
+                buttonClass={(o) => clsx('flex h-full min-h-[10rem] w-full flex-col items-center justify-center gap-2 rounded-3xl border-2 border-dashed p-4 text-sm font-medium transition', o ? 'border-brand-400 bg-brand-50/50 text-brand-800' : 'border-slate-200 text-slate-500 hover:border-brand-300 hover:text-brand-700')}
                 trigger={() => (
                   <>
                     <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-slate-100">
@@ -264,7 +264,7 @@ export function LegalTab({ p, canEdit, canVerify }: { p: Property; canEdit: bool
             return (
               <li key={d.url}>
                 <a href={d.url} target="_blank" rel="noopener noreferrer" className="group flex h-full items-center gap-3 rounded-3xl border border-slate-200/80 bg-white p-4 shadow-card transition hover:border-brand-300 hover:shadow-pop">
-                  <span className={clsx('flex h-12 w-11 shrink-0 flex-col items-center justify-center rounded-xl text-[9px] font-bold uppercase', img ? 'bg-violet-50 text-violet-600' : 'bg-rose-50 text-rose-600')}>
+                  <span className={clsx('flex h-12 w-11 shrink-0 flex-col items-center justify-center rounded-xl text-[0.6rem] font-bold uppercase', img ? 'bg-violet-50 text-violet-600' : 'bg-rose-50 text-rose-600')}>
                     <Icon className="h-5 w-5" />
                     {img ? 'img' : 'pdf'}
                   </span>
@@ -279,7 +279,7 @@ export function LegalTab({ p, canEdit, canVerify }: { p: Property; canEdit: bool
           })}
           {canEdit && (
             <li>
-              <button type="button" onClick={() => setOpen({})} className="flex h-full min-h-[80px] w-full items-center justify-center gap-2 rounded-3xl border-2 border-dashed border-slate-200 p-4 text-sm font-medium text-slate-500 transition hover:border-brand-300 hover:text-brand-700">
+              <button type="button" onClick={() => setOpen({})} className="flex h-full min-h-[5.3333rem] w-full items-center justify-center gap-2 rounded-3xl border-2 border-dashed border-slate-200 p-4 text-sm font-medium text-slate-500 transition hover:border-brand-300 hover:text-brand-700">
                 <Upload className="h-4 w-4" /> Upload a document
               </button>
             </li>

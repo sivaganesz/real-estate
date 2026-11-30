@@ -52,12 +52,12 @@ export function RangeBar({ min, max, value, format, className }: { min: number; 
         <div className="absolute inset-y-0 rounded-full bg-gradient-to-r from-brand-200 to-brand-400" style={{ left: pos(min), right: `calc(100% - ${pos(max)})` }} />
         {value != null && (
           <div className="absolute -top-6 flex -translate-x-1/2 flex-col items-center" style={{ left: pos(value) }}>
-            <span className="whitespace-nowrap rounded-full bg-slate-900 px-1.5 py-0.5 text-[10px] font-semibold text-white">This · {format(value)}</span>
+            <span className="whitespace-nowrap rounded-full bg-slate-900 px-1.5 py-0.5 text-[0.6667rem] font-semibold text-white">This · {format(value)}</span>
             <span className="mt-0.5 h-5 w-0.5 rounded-full bg-slate-900" />
           </div>
         )}
       </div>
-      <div className="relative mt-1.5 h-4 text-[11px] text-slate-500">
+      <div className="relative mt-1.5 h-4 text-[0.7333rem] text-slate-500">
         <span className="absolute -translate-x-1/2" style={{ left: pos(min) }}>
           {format(min)}
         </span>

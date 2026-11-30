@@ -12,7 +12,7 @@ import { useAssistant } from '../ai/assistant';
 import { Reminders } from '../features/activities';
 
 /** Page and top-bar width: wide, with a small gutter, so big screens are not mostly margin. */
-const PAGE_WIDTH = 'max-w-[1600px]';
+const PAGE_WIDTH = 'max-w-[106.6667rem]';
 
 /** Admin sidebar: open or folded to an icon rail. Remembered on this device (a view setting only). */
 function useSidebarCollapsed() {
@@ -51,7 +51,7 @@ export function Layout() {
   const topNav = TOP_NAV_ROLES.includes(user.role);
 
   return (
-    <div className={clsx('min-h-screen transition-[padding]', assistant.open && !onAssistantPage && 'lg:pr-[420px]')}>
+    <div className={clsx('min-h-screen transition-[padding]', assistant.open && !onAssistantPage && 'lg:pr-[28rem]')}>
       {!topNav && <Sidebar items={items} collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} />}
 
       <div className={clsx('transition-[padding]', !topNav && (collapsed ? 'lg:pl-16' : 'lg:pl-60'))}>
@@ -242,7 +242,7 @@ function Brand({ withTagline }: { withTagline?: boolean }) {
       <img src="/favicon.svg" className={withTagline ? 'h-8 w-8' : 'h-7 w-7'} alt="" />
       <span className={clsx(!withTagline && 'hidden sm:block')}>
         <span className="block text-sm font-bold tracking-tight text-slate-900">EstateOS</span>
-        {withTagline && <span className="block text-[11px] text-slate-400">Sales & inventory</span>}
+        {withTagline && <span className="block text-[0.7333rem] text-slate-400">Sales & inventory</span>}
       </span>
     </NavLink>
   );
@@ -269,7 +269,7 @@ function AskBox({ short }: { short?: boolean }) {
         placeholder={short ? 'Ask or search…' : 'Ask or search — "2 BHK under 70 L in Porur", "leads without follow-ups"'}
         className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-slate-400"
       />
-      {!short && <kbd className="hidden rounded-md border border-slate-200 px-1.5 text-[10px] text-slate-400 sm:block">Ctrl K</kbd>}
+      {!short && <kbd className="hidden rounded-md border border-slate-200 px-1.5 text-[0.6667rem] text-slate-400 sm:block">Ctrl K</kbd>}
     </form>
   );
 }
@@ -318,7 +318,7 @@ function UserMenu() {
               <p className="text-xs text-slate-400">{ROLE_LABEL[user.role]}</p>
             </div>
           </div>
-          {ai?.mode === 'offline' && <p className="mx-2 mb-1 rounded-lg bg-amber-50 px-2 py-1 text-[11px] text-amber-800">Assistant is in offline mode</p>}
+          {ai?.mode === 'offline' && <p className="mx-2 mb-1 rounded-lg bg-amber-50 px-2 py-1 text-[0.7333rem] text-amber-800">Assistant is in offline mode</p>}
           {!!switchable.data?.length && (
             <div className="my-1 border-y border-slate-100 py-1">
               <p className="flex items-center gap-1.5 px-2 py-1 text-xs font-medium text-slate-500">
@@ -347,19 +347,19 @@ function BottomBar({ items }: { items: NavItem[] }) {
       {items
         .filter((n) => n.mobile)
         .map((n) => (
-          <NavLink key={n.to} to={n.to} end={n.to === '/'} className={({ isActive }) => clsx('flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] font-medium', isActive ? 'text-brand-700' : 'text-slate-500')}>
+          <NavLink key={n.to} to={n.to} end={n.to === '/'} className={({ isActive }) => clsx('flex flex-1 flex-col items-center gap-0.5 py-2 text-[0.7333rem] font-medium', isActive ? 'text-brand-700' : 'text-slate-500')}>
             {n.icon}
             {n.label}
           </NavLink>
         ))}
       {!!switchable.data?.length && (
-        <button onClick={() => setSwitching(true)} className="flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] font-medium text-slate-500">
-          <ArrowLeftRight className="h-[18px] w-[18px]" />
+        <button onClick={() => setSwitching(true)} className="flex flex-1 flex-col items-center gap-0.5 py-2 text-[0.7333rem] font-medium text-slate-500">
+          <ArrowLeftRight className="h-[1.2rem] w-[1.2rem]" />
           Role
         </button>
       )}
-      <button onClick={() => signOut().then(() => navigate('/login'))} className="flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] font-medium text-slate-500">
-        <LogOut className="h-[18px] w-[18px]" />
+      <button onClick={() => signOut().then(() => navigate('/login'))} className="flex flex-1 flex-col items-center gap-0.5 py-2 text-[0.7333rem] font-medium text-slate-500">
+        <LogOut className="h-[1.2rem] w-[1.2rem]" />
         Sign out
       </button>
       <Modal open={switching} onClose={() => setSwitching(false)} title="Switch role">

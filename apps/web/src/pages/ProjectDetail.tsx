@@ -178,7 +178,7 @@ export function ProjectDetail() {
             ))}
           </div>
 
-          <div className="grid gap-5 lg:grid-cols-[1fr_320px]">
+          <div className="grid gap-5 lg:grid-cols-[1fr_21.3333rem]">
             <Card className="min-w-0 p-4">
               <div className="mb-3 flex flex-wrap items-center gap-2">
                 {kind === 'towers' && towers.length > 1 && <Segmented value={String(towerIdx)} onChange={(v) => setTower(Number(v))} options={towers.map((t, i) => ({ value: String(i), label: all.find((u) => u.blockIndex === t)?.blockName ?? '' }))} />}
@@ -198,7 +198,7 @@ export function ProjectDetail() {
               {view === 'plan' ? (
                 // On a phone the drawing keeps a readable size and scrolls sideways.
                 <div className="-mx-4 overflow-x-auto px-4">
-                  <div className="min-w-[640px]">
+                  <div className="min-w-[42.6667rem]">
                     {kind === 'towers' ? <BuildingArt units={inTower} name={inTower[0]?.blockName ?? project.name} onPick={pick} /> : <SitePlanArt units={shown} onPick={pick} />}
                   </div>
                 </div>

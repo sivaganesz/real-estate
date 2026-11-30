@@ -47,12 +47,12 @@ export function LocationCard({ p, canEdit, className }: { p: Property; canEdit: 
         <div className="min-w-0">
           <h2 className="flex items-center gap-1.5 text-sm font-semibold text-slate-900">
             <MapPin className="h-4 w-4 text-brand-600" /> Location
-            {point && <span className={clsx('rounded-full px-2 py-0.5 text-[10px] font-medium', point.level === 'exact' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800')}>{point.level === 'exact' ? 'Exact' : 'Approximate'}</span>}
+            {point && <span className={clsx('rounded-full px-2 py-0.5 text-[0.6667rem] font-medium', point.level === 'exact' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800')}>{point.level === 'exact' ? 'Exact' : 'Approximate'}</span>}
           </h2>
           <p className="truncate text-xs text-slate-500" title={address}>
             {address || 'No address yet'}
           </p>
-          {point && point.level !== 'exact' && <p className="text-[11px] text-amber-700">Pin is the centre of {point.level === 'locality' ? p.locality : p.city}.</p>}
+          {point && point.level !== 'exact' && <p className="text-[0.7333rem] text-amber-700">Pin is the centre of {point.level === 'locality' ? p.locality : p.city}.</p>}
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
           {canEdit && (
@@ -68,7 +68,7 @@ export function LocationCard({ p, canEdit, className }: { p: Property; canEdit: 
 
       {point ? (
         <>
-          <div className="relative min-h-[260px] flex-1 bg-slate-100">
+          <div className="relative min-h-[17.3333rem] flex-1 bg-slate-100">
             <iframe
               title={`Map of ${p.title}`}
               loading="lazy"

@@ -22,14 +22,14 @@ export function PriceTab({ p }: { p: Property }) {
     <div className="space-y-4">
       <div className="grid gap-4 md:grid-cols-3">
         <Card className="rounded-3xl p-5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">Asking price</p>
+          <p className="text-[0.7333rem] font-semibold uppercase tracking-[0.08em] text-slate-400">Asking price</p>
           <p className="mt-1 text-3xl font-semibold tracking-tight text-slate-900">{priceLabel(p)}</p>
           {rate && p.purpose === 'sale' && <p className="text-sm text-slate-500">{rateIn(p).format(rate)} per {rateIn(p).unit}</p>}
           {p.priceNegotiable && <span className="mt-2 inline-block rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800">Negotiable</span>}
         </Card>
 
         <Card className="rounded-3xl p-5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">Total for the buyer</p>
+          <p className="text-[0.7333rem] font-semibold uppercase tracking-[0.08em] text-slate-400">Total for the buyer</p>
           {costs ? (
             <>
               <p className="mt-1 text-3xl font-semibold tracking-tight text-slate-900">{formatINR(costs.total)}</p>
@@ -48,14 +48,14 @@ export function PriceTab({ p }: { p: Property }) {
         </Card>
 
         <Card className={clsx('rounded-3xl p-5', d?.verdict === 'in_line' && 'bg-emerald-50/50', d?.verdict === 'above' && 'bg-amber-50/50', d?.verdict === 'below' && 'bg-sky-50/50')}>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">Market check{d?.stats ? ` · ${d.stats.count} similar` : ''}</p>
+          <p className="text-[0.7333rem] font-semibold uppercase tracking-[0.08em] text-slate-400">Market check{d?.stats ? ` · ${d.stats.count} similar` : ''}</p>
           {!d ? (
             <p className="mt-2 text-sm text-slate-400">Checking…</p>
           ) : d.stats ? (
             <>
               <p className="mt-1 text-lg font-semibold text-slate-900">{d.verdict ? VERDICT[d.verdict].label : 'Not enough to compare'}</p>
               <RangeBar min={d.stats.min} max={d.stats.max} value={rate} format={rateIn(p).format} className="mt-1" />
-              <p className="text-[11px] text-slate-500">Typical: {rateIn(p).format(d.stats.median)}/{rateIn(p).unit}</p>
+              <p className="text-[0.7333rem] text-slate-500">Typical: {rateIn(p).format(d.stats.median)}/{rateIn(p).unit}</p>
             </>
           ) : (
             <p className="mt-2 text-sm text-slate-500">{p.purpose === 'sale' ? 'No similar properties in our records yet.' : 'Market check is for properties for sale.'}</p>
@@ -78,7 +78,7 @@ export function PriceTab({ p }: { p: Property }) {
                   ) : (
                     <span className={clsx('block truncate text-sm', b.mine ? 'font-semibold text-slate-900' : 'text-slate-800')}>{b.label}</span>
                   )}
-                  <span className="block truncate text-[11px] text-slate-400">
+                  <span className="block truncate text-[0.7333rem] text-slate-400">
                     {b.sub}
                     {b.availability && b.availability !== 'available' && ` · ${AVAILABILITY_LABEL[b.availability as Availability]}`}
                   </span>

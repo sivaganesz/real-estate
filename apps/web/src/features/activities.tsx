@@ -566,7 +566,7 @@ export function AgendaCard({ a, overdue, showOwner }: { a: AgendaItem; overdue?:
       <div className="flex items-start gap-3">
         <div className={clsx('w-14 shrink-0 text-center', overdue ? 'text-rose-600' : 'text-slate-700')}>
           <p className="text-sm font-semibold">{formatTime(a.scheduledAt)}</p>
-          <p className="text-[10px] uppercase tracking-wide text-slate-400">{overdue ? relativeDay(a.scheduledAt) : ACTIVITY_LABEL[a.type]}</p>
+          <p className="text-[0.6667rem] uppercase tracking-wide text-slate-400">{overdue ? relativeDay(a.scheduledAt) : ACTIVITY_LABEL[a.type]}</p>
         </div>
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium text-slate-900">
@@ -620,7 +620,7 @@ export function Reminders({ plain }: { plain?: boolean } = {}) {
     <div className="relative">
       <button onClick={() => setOpen(!open)} className={plain ? 'relative rounded-full p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-800' : 'relative rounded-xl border border-slate-200 bg-white p-2 text-slate-600 shadow-sm hover:bg-slate-50'} aria-label="Coming up">
         <Bell className="h-4 w-4" />
-        {soon.length > 0 && <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-semibold text-white">{soon.length}</span>}
+        {soon.length > 0 && <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[0.6667rem] font-semibold text-white">{soon.length}</span>}
       </button>
       {open && (
         <div className="absolute right-0 z-40 mt-2 w-80 rounded-2xl border border-slate-200 bg-white p-3 shadow-pop">
@@ -670,7 +670,7 @@ function NextStep({ lead }: { lead: Lead }) {
         <CalendarClock className="h-5 w-5" />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">Next step</p>
+        <p className="text-[0.7333rem] font-semibold uppercase tracking-[0.08em] text-slate-500">Next step</p>
         {waiting ? (
           <p className="mt-0.5 text-base font-semibold text-amber-800">
             Record the outcome of the {new Date(waiting.at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} {(ACTIVITY_LABEL[waiting.type as ActivityType] ?? 'visit').toLowerCase()}
@@ -728,7 +728,7 @@ function SiteVisits({ lead }: { lead: Lead }) {
   return (
     <div className="border-t border-slate-100 px-5 py-4">
       <div className="mb-2 flex items-center justify-between gap-2">
-        <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+        <p className="flex items-center gap-1.5 text-[0.7333rem] font-semibold uppercase tracking-[0.08em] text-slate-500">
           <CalendarDays className="h-3.5 w-3.5" /> Site visits
         </p>
         {canBook && (
@@ -759,7 +759,7 @@ function SiteVisits({ lead }: { lead: Lead }) {
               {(result(v) || over(v)) && (
                 <p className="ml-3 mt-1 flex flex-wrap items-center gap-1.5">
                   {result(v) && (
-                    <span className={clsx('rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset', v.status === 'missed' ? 'bg-rose-50 text-rose-700 ring-rose-600/15' : result(v) === 'Not interested' ? 'bg-slate-100 text-slate-600 ring-slate-500/10' : 'bg-emerald-50 text-emerald-700 ring-emerald-600/15')}>{result(v)}</span>
+                    <span className={clsx('rounded-full px-2 py-0.5 text-[0.7333rem] font-medium ring-1 ring-inset', v.status === 'missed' ? 'bg-rose-50 text-rose-700 ring-rose-600/15' : result(v) === 'Not interested' ? 'bg-slate-100 text-slate-600 ring-slate-500/10' : 'bg-emerald-50 text-emerald-700 ring-emerald-600/15')}>{result(v)}</span>
                   )}
                   {over(v) && lead.id && (
                     <RecordOutcomeButton size="sm" item={{ id: v.id, type: v.type as ActivityType, title: v.title, lead: { id: lead.id, name: lead.name, phone: lead.phone, stage: lead.stage }, properties: v.properties ?? [] }} />

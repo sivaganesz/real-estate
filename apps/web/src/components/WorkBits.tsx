@@ -29,7 +29,7 @@ const REASON_TONE: Record<ReasonTone, string> = {
 
 /** Why something is on the list: "Not called yet · 25 min", "Overdue 2 days", "Visit over: record outcome". */
 export function ReasonChip({ reason, className }: { reason: Reason; className?: string }) {
-  return <span className={clsx('inline-flex max-w-full items-center truncate rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset', REASON_TONE[reason.tone], className)}>{reason.text}</span>;
+  return <span className={clsx('inline-flex max-w-full items-center truncate rounded-full px-2 py-0.5 text-[0.7333rem] font-medium ring-1 ring-inset', REASON_TONE[reason.tone], className)}>{reason.text}</span>;
 }
 
 // ---------------------------------------------------------------------------
@@ -38,7 +38,7 @@ export function ReasonChip({ reason, className }: { reason: Reason; className?: 
 /** Who owns a lead: a small avatar and first name, or an amber "Unassigned" pill. */
 export function OwnerChip({ name, className, full }: { name: string | null | undefined; className?: string; full?: boolean }) {
   if (!name)
-    return <span className={clsx('inline-flex shrink-0 items-center rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800 ring-1 ring-inset ring-amber-600/20', className)}>Unassigned</span>;
+    return <span className={clsx('inline-flex shrink-0 items-center rounded-full bg-amber-50 px-2 py-0.5 text-[0.7333rem] font-medium text-amber-800 ring-1 ring-inset ring-amber-600/20', className)}>Unassigned</span>;
   return (
     <span className={clsx('inline-flex min-w-0 shrink-0 items-center gap-1.5 text-xs text-slate-600', className)} title={`Owner: ${name}`}>
       <Avatar name={name} size="sm" soft />
@@ -150,14 +150,14 @@ export function AssignControl({
       )}
       {open && (
         <div role="menu" className={clsx('absolute top-full z-40 mt-1.5 w-64 overflow-hidden rounded-2xl border border-slate-200 bg-white p-1.5 text-left shadow-pop', align === 'right' ? 'right-0' : 'left-0')}>
-          <p className="px-2.5 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">{label} {lead.name.split(' ')[0]} to</p>
+          <p className="px-2.5 pb-1 pt-1.5 text-[0.7333rem] font-semibold uppercase tracking-[0.08em] text-slate-400">{label} {lead.name.split(' ')[0]} to</p>
           {!choices.length && <p className="px-2.5 py-2 text-sm text-slate-500">No other salespeople yet.</p>}
           {choices.map((p, i) => (
             <button key={p.id} role="menuitem" onClick={() => pick(p)} className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm hover:bg-slate-50 focus:bg-slate-50 focus:outline-none">
               <Avatar name={p.name} size="sm" soft />
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium text-slate-800">{p.name}</span>
-                <span className="block text-[11px] text-slate-500">
+                <span className="block text-[0.7333rem] text-slate-500">
                   {p.open} open lead{p.open === 1 ? '' : 's'}
                   {i === 0 && <span className="ml-1.5 font-medium text-emerald-700">· fewest</span>}
                 </span>
@@ -184,7 +184,7 @@ export function RecordOutcomeButton({ item, size = 'md', className, children }: 
         onClick={() => setOpen(true)}
         className={clsx(
           'inline-flex shrink-0 items-center gap-1.5 rounded-full bg-amber-500 font-medium text-white shadow-sm transition hover:bg-amber-600',
-          size === 'sm' ? 'h-7 px-2.5 text-[11px]' : 'h-8 px-3 text-xs',
+          size === 'sm' ? 'h-7 px-2.5 text-[0.7333rem]' : 'h-8 px-3 text-xs',
           className,
         )}
       >
@@ -218,7 +218,7 @@ export function LatestBookings({ limit = 3, dark, className }: { limit?: number;
   return (
     <div className={className}>
       <div className="mb-2 flex items-center justify-between">
-        <p className={clsx('text-[11px] font-semibold uppercase tracking-[0.08em]', dark ? 'text-white/50' : 'text-slate-400')}>Latest bookings</p>
+        <p className={clsx('text-[0.7333rem] font-semibold uppercase tracking-[0.08em]', dark ? 'text-white/50' : 'text-slate-400')}>Latest bookings</p>
         <Link to="/deals" className={clsx('flex items-center gap-1 text-xs font-medium hover:underline', dark ? 'text-white/70' : 'text-brand-700')}>
           All <ArrowRight className="h-3 w-3" />
         </Link>
@@ -239,7 +239,7 @@ export function LatestBookings({ limit = 3, dark, className }: { limit?: number;
                   <span className={clsx('block truncate text-sm font-medium', dark ? 'text-white' : 'text-slate-900')}>
                     {d.lead?.name} <span className={dark ? 'text-white/50' : 'text-slate-400'}>·</span> <span className={clsx('font-normal', dark ? 'text-white/70' : 'text-slate-600')}>{d.property?.title}</span>
                   </span>
-                  <span className={clsx('block truncate text-[11px]', dark ? 'text-white/50' : 'text-slate-500')}>
+                  <span className={clsx('block truncate text-[0.7333rem]', dark ? 'text-white/50' : 'text-slate-500')}>
                     {d.lead?.owner ? `by ${d.lead.owner.split(' ')[0]} · ` : ''}
                     {relativeDay(d.booking!.confirmedAt)}
                   </span>

@@ -25,7 +25,7 @@ function LeadDeals({ lead }: { lead: Lead }) {
   return (
     <div className="border-t border-slate-100 px-5 py-4">
       <div className="mb-2 flex items-center justify-between gap-2">
-        <p className="flex min-w-0 items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+        <p className="flex min-w-0 items-center gap-1.5 text-[0.7333rem] font-semibold uppercase tracking-[0.08em] text-slate-500">
           <Handshake className="h-3.5 w-3.5 shrink-0" />
           {first ? (
             <>
