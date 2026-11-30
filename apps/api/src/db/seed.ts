@@ -1,39 +1,39 @@
-import { emailSchema, passwordSchema } from '@real-estate/shared';
-import { z } from 'zod';
-import { hashPassword } from '../lib/password';
-import { DEFAULT_COMPANY_SETTINGS } from '../modules/settings/company.defaults';
-import { SettingsModel } from '../modules/settings/settings.model';
-import { UserModel } from '../modules/users/user.model';
+import bcrypt from 'bcryptjs';
+import mongoose from 'mongoose';
+import { User } from '../models/user';
 
-export const superAdminSeedSchema = z.object({
-  name: z.string().trim().min(2, 'Name must be at least 2 characters'),
-  email: emailSchema,
-  password: passwordSchema,
-});
-export type SuperAdminSeed = z.infer<typeof superAdminSeedSchema>;
+export const DEMO_PASSWORD = 'demo1234';
 
-/**
- * Creates the first Admin. Does nothing if an Admin already exists, so it is
- * safe to run more than once.
- */
-export async function seedSuperAdmin(input: SuperAdminSeed): Promise<'created' | 'exists'> {
-  const existing = await UserModel.exists({ role: 'admin' });
-  if (existing) return 'exists';
+type Seeder = { name: string; run: (ctx: SeedCtx) => Promise<void> };
+export type SeedCtx = { users: Record<'admin' | 'manager' | 'priya' | 'arun' | 'divya', { _id: mongoose.Types.ObjectId; name: string }> };
 
-  await UserModel.create({
-    name: input.name,
-    email: input.email,
-    role: 'admin',
-    status: 'active',
-    passwordHash: await hashPassword(input.password),
-  });
-  return 'created';
+const seeders: Seeder[] = [];
+/** Each module adds its demo data here, so the seed grows with the product. */
+export function registerSeeder(name: string, run: Seeder['run']) {
+  seeders.push({ name, run });
 }
 
-/** Creates the default company settings document if it doesn't exist yet. */
-export async function seedCompanySettings(): Promise<'created' | 'exists'> {
-  const existing = await SettingsModel.exists({ key: 'company' });
-  if (existing) return 'exists';
-  await SettingsModel.create({ key: 'company', value: DEFAULT_COMPANY_SETTINGS });
-  return 'created';
+export async function seedAll() {
+  const hash = await bcrypt.hash(DEMO_PASSWORD, 10);
+  const admin = await User.create({ name: 'Anitha Rao', email: 'admin@estate.test', phone: '+919840000001', role: 'admin', passwordHash: hash });
+  const manager = await User.create({ name: 'Karthik Menon', email: 'manager@estate.test', phone: '+919840000002', role: 'manager', passwordHash: hash });
+  const exec = (name: string, email: string, phone: string) =>
+    User.create({ name, email, phone, role: 'executive', managerId: manager._id, passwordHash: hash });
+  const priya = await exec('Priya Sundar', 'priya@estate.test', '+919840000003');
+  const arun = await exec('Arun Kumar', 'arun@estate.test', '+919840000004');
+  const divya = await exec('Divya Raman', 'divya@estate.test', '+919840000005');
+  const ctx: SeedCtx = { users: { admin, manager, priya, arun, divya } };
+  for (const s of seeders) await s.run(ctx);
+}
+
+export async function seedIfEmpty() {
+  if ((await User.estimatedDocumentCount()) > 0) return false;
+  await seedAll();
+  console.log(`Seeded demo data. Sign in as admin@estate.test / manager@estate.test / priya@estate.test with password "${DEMO_PASSWORD}".`);
+  return true;
+}
+
+export async function resetAndSeed() {
+  await mongoose.connection.dropDatabase();
+  await seedAll();
 }

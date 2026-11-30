@@ -1,32 +1,22 @@
-# dependencies
-node_modules/
-
-# builds and caches
-dist/
-build/
-coverage/
-.vite/
-*.tsbuildinfo
-
-# environment files (keep the examples)
+node_modules
+dist
+dist-e2e
 .env
 .env.*
 !.env.example
-
-# local file storage (uploaded logos, property images and documents, import files):
-# never committed. The second line covers the API being started from the repository root.
-apps/api/uploads/
-/uploads/
-
-# logs
+apps/api/uploads/*
+!apps/api/uploads/.gitkeep
+.data
 *.log
-npm-debug.log*
-pnpm-debug.log*
+coverage
+.vite
+test-results
+playwright-report
 
-# OS / editor
-.DS_Store
-Thumbs.db
-.idea/
-.vscode/*
-!.vscode/settings.json
-!.vscode/extensions.json
+# Locally installed third-party skills (taste-skill); the project's own review skill in .claude/skills/frontend-review stays tracked.
+.agents
+.claude/skills/design-taste-frontend
+skills-lock.json
+.claude/settings.local.json
+# The project uses pnpm; a stray npm lock file is not used.
+/package-lock.json
