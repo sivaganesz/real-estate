@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import clsx from 'clsx';
-import { AlertTriangle, FileSpreadsheet, Settings, Sparkles } from 'lucide-react';
+import { AlertTriangle, FileSpreadsheet, Settings, Sparkles, Upload } from 'lucide-react';
 import { ROLE_LABEL, formatINR, relativeDay, type Role } from '@estate/shared';
 import { api } from '../lib/api';
 import { ApprovalsTile, AskButton, DayHeadline, FunnelTile, MoneyStats, ProjectPace, TeamTile, Tile, TileHead, TileLink, lastSeen, useDealSummary, useWaiting } from '../components/Bento';
@@ -85,19 +85,24 @@ export function TodayAdmin() {
 
       <UnassignedAlert />
 
+      {/* Wide screens: two columns that stack their tiles, so a short tile never stretches to match its neighbour;
+          the last tile in each column takes up any leftover height so both columns end together.
+          Phones: one list (the column wrappers are `contents`), ordered by the order-* classes. */}
       <div className="grid gap-4 lg:grid-cols-12">
-        <BusinessPulse o={o.data} className="lg:col-span-5" />
-        <ApprovalsTile adminFirst className="lg:col-span-4" />
-        <PeopleTile o={o.data} className="lg:col-span-3" />
-
-        <StockTile o={o.data} className="lg:col-span-7" />
-        <FunnelTile showSources className="lg:col-span-5" />
-
-        <div className="flex flex-col gap-4 lg:col-span-7">
-          <TeamTile label="Sales team" />
-          <ImportsTile o={o.data} className="flex-1" />
+        <div className="contents lg:col-span-7 lg:flex lg:flex-col lg:gap-4">
+          <div className="contents lg:grid lg:grid-cols-2 lg:gap-4">
+            <ApprovalsTile adminFirst className="order-2 lg:order-none" />
+            <PeopleTile o={o.data} className="order-3 lg:order-none" />
+          </div>
+          <StockTile o={o.data} className="order-4 lg:order-none" />
+          <TeamTile label="Sales team" className="order-6 lg:order-none" />
+          <ImportsTile o={o.data} className="order-7 lg:order-none lg:flex-1" />
         </div>
-        <RecentTile o={o.data} className="lg:col-span-5" />
+        <div className="contents lg:col-span-5 lg:flex lg:flex-col lg:gap-4">
+          <BusinessPulse o={o.data} className="order-1 lg:order-none" />
+          <FunnelTile showSources className="order-5 lg:order-none" />
+          <RecentTile o={o.data} className="order-8 lg:order-none lg:flex-1" />
+        </div>
       </div>
     </div>
   );
@@ -241,7 +246,7 @@ function RecentTile({ o, className }: { o?: Overview; className?: string }) {
     <Tile dark className={className}>
       <TileHead dark label="Latest changes" />
       <ul className="space-y-3">
-        {(o?.recent ?? []).slice(0, 7).map((a) => {
+        {(o?.recent ?? []).slice(0, 6).map((a) => {
           const to = ENTITY_LINK[a.entity]?.(a.entityId);
           const text = <span className="line-clamp-1">{a.summary}</span>;
           return (
@@ -276,7 +281,7 @@ function RecentTile({ o, className }: { o?: Overview; className?: string }) {
 /** Recent owner sheets and brochures, and whether any need a second look. */
 function ImportsTile({ o, className }: { o?: Overview; className?: string }) {
   return (
-    <Tile className={className}>
+    <Tile className={clsx('flex flex-col', className)}>
       <TileHead label="Recent imports" right={<TileLink to="/properties/import">Import</TileLink>} />
       <ul className="space-y-2.5">
         {(o?.imports ?? []).map((b) => {
@@ -306,6 +311,18 @@ function ImportsTile({ o, className }: { o?: Overview; className?: string }) {
         })}
         {o && !o.imports.length && <li className="py-6 text-center text-sm text-slate-400">No imports yet. Owner sheets and brochures you load will show here.</li>}
       </ul>
+      {/* Pinned to the bottom, so a tile that fills its column still looks finished. */}
+      <div className="mt-auto pt-4">
+        <Link to="/properties/import" className="flex items-center gap-3 rounded-2xl border border-dashed border-slate-200 p-3 text-sm text-slate-600 transition hover:border-brand-300 hover:bg-brand-50/40">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
+            <Upload className="h-4 w-4" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-medium text-slate-800">Import an owner sheet or brochure</span>
+            <span className="block truncate text-[11px] text-slate-500">Excel or CSV sheets, PDF brochures and photos. You check every row before it goes live.</span>
+          </span>
+        </Link>
+      </div>
     </Tile>
   );
 }

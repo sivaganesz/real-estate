@@ -33,7 +33,7 @@ Most pages follow the same three layers:
 | Properties | `pages/Properties.tsx`, `PropertyList.tsx`, `ProjectsTab.tsx` | Shared search row, status tabs with filters, table or grid |
 | Property page | `pages/PropertyDetail.tsx`, `components/property/*` | Collage, five tabs, neighbourhood explorer |
 | Settings | `pages/Settings.tsx` | Tiles, team, approval ladder, permissions table |
-| Today | `pages/Today.tsx` picks `TodayExec`, `TodayManager` or `TodayAdmin`; tiles in `components/Bento.tsx`, `Priorities.tsx` (executive), `TeamToday.tsx` (manager, admin) | Bento tiles; greets by first name; the "what to do now" list comes right after the hero on phones |
+| Today | `pages/Today.tsx` picks `TodayExec`, `TodayManager` or `TodayAdmin`; tiles in `components/Bento.tsx`, `Priorities.tsx` (executive), `TeamToday.tsx` (manager, admin) | Bento tiles; greets by first name; the "what to do now" list comes right after the hero on phones. Manager and admin: two stacked columns on wide screens (no stretched tiles), with `contents` wrappers and `order-*` classes keeping the phone order |
 
 ![Pipeline](images/leads-pipeline.png)
 
@@ -103,6 +103,12 @@ registered:
 
 Registration happens in `features/*.tsx`, e.g.
 `leadSlots.tabs.push({ key: 'matches', label: 'Matches', useCount: useMatchCount, C: LeadMatches })`.
+
+## 5b. Shell and size
+
+- Executives and managers get the top navbar; admins get the sidebar, which folds to an icon rail (the button beside the logo; names show on hover; remembered on the device under `sidebarCollapsed`).
+- Pages and the top bar share one width, `PAGE_WIDTH` in `components/Layout.tsx` (`max-w-[1600px]`), with a small side gutter.
+- Desktop (1024 px and wider) uses a 15 px base font, so everything set in rem is about 6% smaller; phones keep 16 px so form fields never zoom on iOS. Sizes in px (`text-[11px]`, `w-[420px]`) do not scale.
 
 ## 6. Phones
 

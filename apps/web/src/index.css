@@ -4,6 +4,8 @@
 
 @layer base {
   html { -webkit-tap-highlight-color: transparent; }
+  /* Desktop runs a little more compact (15 px base; every rem size follows). Phones keep 16 px so fields never zoom on iOS. */
+  @media (min-width: 1024px) { html { font-size: 93.75%; } }
   body { @apply bg-slate-50 text-slate-800 antialiased; }
   :focus-visible { @apply outline-none ring-2 ring-brand-500 ring-offset-1; }
 

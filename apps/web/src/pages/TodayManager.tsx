@@ -10,7 +10,7 @@ import type { AgendaItem } from '../features/activities';
 import { NewLead } from '../components/NewLead';
 import { ApprovalsTile, AskButton, DayHeadline, FunnelTile, MoneyStats, ProjectsTile, TeamTile, Tile, TileHead, needsHand, useDealSummary, useTeam, useWaiting } from '../components/Bento';
 import { LatestBookings } from '../components/WorkBits';
-import { TeamVisits, UnassignedQueue } from '../components/TeamToday';
+import { TeamVisits, UnassignedQueue, useUnassignedQueue } from '../components/TeamToday';
 import { useAssistantPage } from '../ai/assistant';
 
 type Day = {
@@ -27,6 +27,8 @@ type Day = {
  */
 export function TodayManager() {
   const [adding, setAdding] = useState(false);
+  // The owner queue (left column) only shows when a lead is waiting; Best sources (right) fills the height it adds.
+  const queued = !!useUnassignedQueue().data?.items.length;
   useAssistantPage({
     page: 'Today',
     suggestions: ['Which leads require immediate attention?', 'Which sales executives have overdue follow-ups?', 'Where are deals getting stuck?', 'Which projects have low inventory movement?'],
@@ -73,7 +75,7 @@ export function TodayManager() {
           <TeamPulse d={day.data} help={help} />
           <ApprovalsTile className="order-first lg:order-none" />
           <MoneyTile />
-          <FunnelTile className="order-2 lg:order-none lg:flex-1" />
+          <FunnelTile showSources={queued} className="order-2 lg:order-none lg:flex-1" />
         </div>
       </div>
       <NewLead open={adding} onClose={() => setAdding(false)} />

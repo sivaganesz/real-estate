@@ -99,12 +99,17 @@ export function UnassignedAlert() {
   );
 }
 
-/** Manager: the first few unassigned open leads with a one-tap Assign on each. */
-export function UnassignedQueue({ className }: { className?: string }) {
-  const q = useQuery({
+/** The first few unassigned open leads (shared by the queue and the page that places it). */
+export function useUnassignedQueue() {
+  return useQuery({
     queryKey: ['leads', 'unassigned-queue'],
     queryFn: () => api.get<{ items: Lead[]; total: number }>('/leads?ownerId=none&open=true&limit=5'),
   });
+}
+
+/** Manager: the first few unassigned open leads with a one-tap Assign on each. */
+export function UnassignedQueue({ className }: { className?: string }) {
+  const q = useUnassignedQueue();
   const items = q.data?.items ?? [];
   const total = q.data?.total ?? 0;
   // Shown only when a lead is waiting; an empty "all good" tile would just take the top spot on Today.

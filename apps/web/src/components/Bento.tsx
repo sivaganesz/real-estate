@@ -47,8 +47,9 @@ export function DayHeadline({ line, actions }: { line: string; actions?: React.R
   const date = now.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
   const first = user?.name.split(" ")[0];
   return (
-    <header className="flex flex-wrap items-end justify-between gap-4 pb-2">
-      <div>
+    // Text and buttons sit side by side from tablet width up: a long line wraps (and steps down a size); the buttons never move.
+    <header className="flex flex-col gap-4 pb-2 sm:flex-row sm:items-end sm:justify-between">
+      <div className="min-w-0 flex-1">
         <p className="text-sm font-medium text-slate-500">
           {day} · {date}
         </p>
@@ -56,9 +57,9 @@ export function DayHeadline({ line, actions }: { line: string; actions?: React.R
           {greeting(now)}
           {first ? `, ${first}` : ''}.
         </h1>
-        <p className="mt-1 text-2xl font-medium tracking-tight text-slate-400 sm:text-3xl">{line || ' '}</p>
+        <p className={clsx('mt-1 text-2xl font-medium tracking-tight text-slate-400 [text-wrap:pretty]', line.length > 70 ? 'sm:text-2xl' : 'sm:text-3xl')}>{line || ' '}</p>
       </div>
-      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+      {actions && <div className="flex shrink-0 gap-2">{actions}</div>}
     </header>
   );
 }
