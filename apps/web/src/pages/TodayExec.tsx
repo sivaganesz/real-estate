@@ -61,7 +61,10 @@ export function TodayExec() {
 
       <div className="grid gap-4 lg:grid-cols-12">
         <DayProgress d={d} first={priorities[0]} name={user?.name.split(' ')[0] ?? ''} className="lg:col-span-5 lg:col-start-1 lg:row-start-1" />
-        <Priorities rows={priorities} loading={day.isLoading} className="lg:col-span-7 lg:col-start-6 lg:row-span-2 lg:row-start-1" />
+        {/* On wide screens the list fills the height of Your day + Today and scrolls inside; it never stretches them. */}
+        <div className="lg:relative lg:col-span-7 lg:col-start-6 lg:row-span-2 lg:row-start-1">
+          <Priorities rows={priorities} loading={day.isLoading} className="lg:absolute lg:inset-0" />
+        </div>
         <Timeline items={today} overdue={d?.overdue.length ?? 0} className="lg:col-span-5 lg:col-start-1 lg:row-start-2" />
 
         <PipelineTile columns={board.data?.columns} className="lg:col-span-3" />

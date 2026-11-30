@@ -41,7 +41,7 @@ export function Priorities({ rows, loading, className }: { rows: PriorityRow[]; 
   const pill = 'inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition';
 
   return (
-    <section className={clsx('flex flex-col rounded-3xl border border-slate-200/80 bg-white shadow-card', className)}>
+    <section className={clsx('flex flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-card', className)}>
       <div className="flex flex-wrap items-center justify-between gap-3 px-5 pb-3 pt-5">
         <div className="flex items-center gap-2.5">
           <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
@@ -81,7 +81,7 @@ export function Priorities({ rows, loading, className }: { rows: PriorityRow[]; 
           {tab === 'all' ? 'Nothing waiting. Every lead has a plan.' : `Nothing in ${TABS.find((t) => t.value === tab)!.label.toLowerCase()} right now.`}
         </p>
       ) : (
-        <ul className="divide-y divide-slate-100 border-t border-slate-100">
+        <ul className="divide-y divide-slate-100 border-t border-slate-100 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
           {shown.map((p) => {
             const rank = rows.indexOf(p) + 1;
             const a = p.activity;

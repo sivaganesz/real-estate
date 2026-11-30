@@ -58,20 +58,23 @@ export function TodayManager() {
         }
       />
 
+      {/* Wide screens: two columns that stack their tiles, so a short tile never stretches to match its neighbour;
+          the last tile in each column takes up any leftover height so both columns end together.
+          Phones: one list (the column wrappers are `contents`), ordered by the order-* classes. */}
       <div className="grid gap-4 lg:grid-cols-12">
-        <TeamPulse d={day.data} help={help} className="lg:col-span-5" />
-        <UnassignedQueue className="order-first lg:order-none lg:col-span-7" />
-
-        <TeamVisits items={[...(day.data?.overdue ?? []), ...(day.data?.today ?? [])]} loading={day.isLoading} className="order-first lg:order-none lg:col-span-7" />
-        <ApprovalsTile className="order-first lg:order-none lg:col-span-5" />
-
-        <MoneyTile className="lg:col-span-5" />
-        <Attention d={day.data} className="lg:col-span-7" />
-
-        <TeamTile className="lg:col-span-7" />
-        <FunnelTile className="lg:col-span-5" />
-
-        <ProjectsTile className="lg:col-span-12" />
+        <div className="contents lg:col-span-7 lg:flex lg:flex-col lg:gap-4">
+          <UnassignedQueue className="order-first lg:order-none" />
+          <TeamVisits items={[...(day.data?.overdue ?? []), ...(day.data?.today ?? [])]} loading={day.isLoading} className="order-first lg:order-none" />
+          <Attention d={day.data} className="order-1 lg:order-none" />
+          <TeamTile className="order-1 lg:order-none" />
+          <ProjectsTile className="order-3 lg:order-none lg:flex-1" />
+        </div>
+        <div className="contents lg:col-span-5 lg:flex lg:flex-col lg:gap-4">
+          <TeamPulse d={day.data} help={help} />
+          <ApprovalsTile className="order-first lg:order-none" />
+          <MoneyTile />
+          <FunnelTile className="order-2 lg:order-none lg:flex-1" />
+        </div>
       </div>
       <NewLead open={adding} onClose={() => setAdding(false)} />
     </div>

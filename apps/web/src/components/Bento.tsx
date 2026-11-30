@@ -286,9 +286,10 @@ export function FunnelTile({ className, showSources }: { className?: string; sho
   const f = q.data?.funnel ?? [];
   const max = Math.max(1, f[0]?.count ?? 1);
   return (
-    <Tile className={className}>
+    <Tile className={clsx('flex flex-col', className)}>
       <TileHead label="Funnel · 90 days" right={q.data && <span className="text-xs text-slate-500">{q.data.overallRate}% book</span>} />
-      <ul className="space-y-2">
+      {/* When the tile is taller than its content (it fills a column), the bars spread out instead of leaving a gap. */}
+      <ul className="flex flex-1 flex-col justify-between gap-2">
         {f.map((s, i) => (
           <li key={s.stage} className="grid grid-cols-[84px_1fr_32px] items-center gap-2 text-xs">
             <span className="text-slate-600">{s.label}</span>
@@ -339,7 +340,7 @@ export function FunnelTile({ className, showSources }: { className?: string; sho
 /** How fast each project sells, slowest first. */
 export function ProjectsTile({ className, limit = 4 }: { className?: string; limit?: number }) {
   return (
-    <Tile className={className}>
+    <Tile className={clsx('flex flex-col', className)}>
       <TileHead label="Projects · selling pace" right={<TileLink to="/properties?tab=projects">Projects</TileLink>} />
       <ProjectPace limit={limit} />
     </Tile>
@@ -350,7 +351,8 @@ export function ProjectPace({ limit = 4 }: { limit?: number }) {
   const q = useMovement();
   const projects = (q.data?.projects ?? []).slice(0, limit);
   return (
-    <ul className="space-y-3">
+    // In a stretched tile the rows spread out instead of leaving a gap at the bottom.
+    <ul className="flex flex-1 flex-col justify-between gap-3">
       {projects.map((p) => {
         const sold = p.total ? (p.soldOrBooked / p.total) * 100 : 0;
         return (
