@@ -13,8 +13,8 @@ import { Reminders } from '../features/activities';
 
 /**
  * Two shells, same pages:
- * - executives (few menu items, out in the field) get a slim top navbar;
- * - managers and admins (more sections) get a sidebar.
+ * - executives and managers (six menu items) get a slim top navbar;
+ * - admins (more sections, incl. Settings) get a sidebar.
  * On phones everyone gets the bottom tab bar.
  */
 export function Layout() {
@@ -46,7 +46,7 @@ export function Layout() {
   );
 }
 
-/** Executives on desktop: a light bar — menu words, one "Ask anything" pill, bell and avatar. */
+/** Executives and managers on desktop: a light bar — menu words, one "Ask anything" pill, bell and avatar. */
 function TopNavbar({ items }: { items: NavItem[] }) {
   const assistant = useAssistant();
   return (
@@ -105,7 +105,7 @@ function TopNavbar({ items }: { items: NavItem[] }) {
   );
 }
 
-/** Managers and admins: the sticky bar above the page, next to the sidebar. */
+/** Admins: the sticky bar above the page, next to the sidebar. */
 function TopBar() {
   return (
     <header className="sticky top-0 z-20 border-b border-slate-200/70 bg-slate-50/85 backdrop-blur">

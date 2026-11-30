@@ -15,5 +15,5 @@ export const NAV: NavItem[] = [
   { to: '/settings', label: 'Settings', icon: <Settings className="h-[18px] w-[18px]" />, permission: 'settings.manage' },
 ];
 
-/** Roles that get a top navbar instead of the sidebar on desktop (fewer sections, quicker to scan). */
-export const TOP_NAV_ROLES: Role[] = ['executive'];
+/** Roles that get a top navbar instead of the sidebar on desktop (fewer sections, quicker to scan). Admin keeps the sidebar. */
+export const TOP_NAV_ROLES: Role[] = ['executive', 'manager'];
