@@ -1,17 +1,16 @@
 /**
  * The lead page's main column, top part: the stage steps (click a step to move; Mark as lost on its own), the Next
  * best action card (AI-worded, one click does it), the quick actions (Call, WhatsApp, Schedule visit, Add follow-up,
- * Match properties, Change stage, Reassign / Request reassignment) and the AI summary with the conversion probability.
+ * Match properties, Change stage, Reassign / Request reassignment).
  */
-import { useState } from 'react'
 import {
-  ArrowRightLeft, CalendarPlus, Check, Hand, ListPlus, Loader2, MessageCircle, Phone, RefreshCw, RotateCcw, Sparkles, Target, UserPlus, XCircle,
+  ArrowRightLeft, CalendarPlus, Check, Hand, ListPlus, MessageCircle, Phone, RotateCcw, Sparkles, Target, UserPlus, XCircle,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { useAI } from '@/ai'
-import type { AIText, NextActionSuggestion } from '@/ai/types'
+import type { NextActionSuggestion } from '@/ai/types'
 import { paths } from '@/app/paths'
 import { DemoAIBadge } from '@/components/ai/demo-ai-badge'
 import { toastError } from '@/components/shared/undo-toast'
@@ -199,34 +198,3 @@ export function QuickActions({ lead, onMatches }: { lead: Lead; onMatches: () =>
     </nav>
   )
 }
-
-/** "Customer summary in 2–3 lines" (master prompt §8 AI Lead Intelligence), refreshed on demand and when the lead changes. */
-export function AISummaryCard({ lead }: { lead: Lead }) {
-  const { t } = useTranslation(['leads', 'ai'])
-  const { ai, context } = useAI()
-  const [n, setN] = useState(0)
-  const { data: res, loading: busy } = useAIResult<AIText>(`${lead.id}:${lead.updatedAt}:${n}`, () => ai.summarize({ kind: 'lead', id: lead.id }, context()))
-  return (
-    <section aria-labelledby="ai-sum" className="flex flex-col gap-2 rounded-lg border bg-card p-4 shadow-card md:p-5" data-testid="ai-summary">
-      <div className="flex items-center gap-2">
-        <h2 id="ai-sum" className="flex flex-1 items-center gap-2 text-base font-semibold"><Sparkles className="size-4 text-ai" aria-hidden="true" />{t('leads:detail.aiSummary')}</h2>
-        <DemoAIBadge mode={res?.mode ?? ai.mode} />
-        <Button variant="ghost" size="icon-sm" onClick={() => setN((x) => x + 1)} aria-label={t('leads:detail.refresh')} disabled={busy}>
-          {busy ? <Loader2 className="animate-spin" /> : <RefreshCw />}
-        </Button>
-      </div>
-      {busy && !res ? (
-        <div className="flex flex-col gap-2" aria-busy="true"><div className="skeleton h-3 w-3/4" /><div className="skeleton h-3 w-2/3" /><div className="skeleton h-3 w-1/2" /></div>
-      ) : res ? (
-        <div className="text-sm">
-          <ul className="flex flex-col gap-1">
-            {(res.bullets ?? [res.text]).slice(0, 4).map((b) => <li key={b} className="flex gap-2"><span aria-hidden="true" className="mt-2 size-1.5 shrink-0 rounded-full bg-ai" />{b}</li>)}
-          </ul>
-        </div>
-      ) : (
-        <p className="text-sm text-muted-foreground">{t('leads:detail.aiUnavailable')}</p>
-      )}
-    </section>
-  )
-}
-

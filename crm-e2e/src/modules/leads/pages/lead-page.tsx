@@ -18,6 +18,7 @@ import { useCurrentUser } from '@/hooks/use-current-user'
 import { useWholeDb } from '@/hooks/use-db'
 import { useNow } from '@/hooks/use-now'
 import { usePermission } from '@/hooks/use-permission'
+import { useMediaQuery } from '@/hooks/use-media-query'
 import { useMemo } from 'react'
 import { suggestNext } from '@/lib/next-action'
 import { leadScore, priorityFor } from '@/lib/scoring'
@@ -25,8 +26,8 @@ import { AgingBadge } from '@/components/domain/lead-pills'
 import { contactAging } from '@/lib/lead-queries'
 import { LeadActionsMenu } from '../components/lead-actions-menu'
 import { LeadDialogsProvider } from '../components/lead-dialogs'
-import { AISummaryCard, NextActionCard, QuickActions, StageSteps } from '../components/lead-main'
-import { EditWithAI, MessageComposer, QualificationCard } from '../components/lead-side'
+import { NextActionCard, QuickActions, StageSteps } from '../components/lead-main'
+import { MessageComposer, QualificationCard } from '../components/lead-side'
 import { ClassificationCard, LeadHeroCard, RequirementCard } from '../components/lead-summary'
 import { LeadTabs, type LeadTabKey } from '../components/lead-tabs'
 import { useNavigate } from 'react-router'
@@ -43,6 +44,8 @@ export default function LeadPage() {
   const user = useCurrentUser()
   const { can } = usePermission()
   const lead = db.leads.find((l) => l.id === id)
+  // lg up to xl (two columns): Qualification sits in the main column under Stage; elsewhere in the related cards
+  const qualUnderStage = useMediaQuery('(min-width: 1024px) and (max-width: 1279.98px)')
   useAISelection(lead ? { kind: 'lead', id: lead.id } : undefined)
   const [params, setParams] = useSearchParams()
   const tabParam = params.get('tab') as LeadTabKey | null
@@ -100,26 +103,26 @@ export default function LeadPage() {
             </>
           }
         />
-        {/* three zones (summary rail 320 · main · related 360) from 2xl; from xl to 2xl the related cards sit under the
-            summary rail, so the main column keeps room for its tabs and the next best action next to the sidebar */}
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[320px_minmax(0,1fr)] xl:grid-rows-[auto_1fr] 2xl:grid-cols-[320px_minmax(0,1fr)_360px] 2xl:grid-rows-[auto]">
-          <aside className="flex min-w-0 flex-col gap-4 max-xl:order-1 xl:col-start-1 xl:row-start-1" aria-label={t('leads:detail.summary')}>
+        {/* three zones from xl (normal laptop widths): summary rail · main (stage, next best action, quick actions, tabs) ·
+            related (qualification, follow-up assistant with its message). From lg to xl two columns: the summary rail
+            with the follow-up assistant under it, and the main column with Qualification under Stage. Below lg one column, the two related cards side by side
+            from md. */}
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[300px_minmax(0,1fr)] lg:grid-rows-[auto_1fr] xl:grid-cols-[280px_minmax(0,1fr)_320px] xl:grid-rows-[auto] min-[1720px]:grid-cols-[320px_minmax(0,1fr)_360px]">
+          <aside className="flex min-w-0 flex-col gap-4 lg:col-start-1 lg:row-start-1" aria-label={t('leads:detail.summary')}>
             <LeadHeroCard lead={lead} score={facts.score} temperature={facts.temperature} priority={facts.priority} ownerName={facts.owner} />
             <RequirementCard lead={lead} />
             <ClassificationCard lead={lead} />
           </aside>
-          <div className="flex min-w-0 flex-col gap-4 max-xl:order-2 xl:col-start-2 xl:row-span-2 xl:row-start-1 2xl:row-span-1">
+          <div className="flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 xl:row-span-1">
             <StageSteps lead={lead} />
+            {qualUnderStage && <QualificationCard lead={lead} />}
             <NextActionCard lead={lead} next={facts.next} />
             <QuickActions lead={lead} onMatches={goMatches} />
-            <AISummaryCard lead={lead} />
             <LeadTabs lead={lead} tab={tab} onTab={setTab} />
           </div>
-          <aside className="flex min-w-0 flex-col gap-4 max-xl:order-3 xl:col-start-1 xl:row-start-2 xl:self-start 2xl:col-start-3 2xl:row-start-1 2xl:self-stretch md:max-xl:grid md:max-xl:grid-cols-[repeat(2,minmax(0,1fr))] md:max-xl:items-start" aria-label={t('leads:detail.related')}>
-            <QualificationCard lead={lead} />
-            <ModuleAssistant module="followUp" leadId={lead.id} />
-            <MessageComposer lead={lead} />
-            <EditWithAI lead={lead} />
+          <aside className="flex min-w-0 flex-col gap-4 md:max-lg:grid md:max-lg:grid-cols-[repeat(2,minmax(0,1fr))] md:max-lg:items-start lg:col-start-1 lg:row-start-2 xl:col-start-3 xl:row-start-1" aria-label={t('leads:detail.related')}>
+            {!qualUnderStage && <QualificationCard lead={lead} />}
+            <ModuleAssistant module="followUp" leadId={lead.id}><MessageComposer lead={lead} embedded /></ModuleAssistant>
           </aside>
         </div>
       </div>

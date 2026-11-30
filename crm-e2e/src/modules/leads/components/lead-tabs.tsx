@@ -51,11 +51,13 @@ export function LeadTabs({ lead, tab, onTab }: { lead: Lead; tab: LeadTabKey; on
         label={t('detail.tabs')} value={tab} onChange={onTab} className="flex-wrap gap-y-1"
         segments={(['activity', 'matches', 'appointments', 'tasks', 'assignments'] as const).map((k) => ({ value: k, label: t(`detail.tab.${k}`), count: counts[k] }))}
       />
-      {tab === 'activity' && <ActivityTab lead={lead} />}
-      {tab === 'matches' && <MatchesTab lead={lead} matches={matches} />}
-      {tab === 'appointments' && <AppointmentsTab lead={lead} appts={appts} />}
-      {tab === 'tasks' && <TasksTab lead={lead} tasks={tasks} />}
-      {tab === 'assignments' && <AssignmentsTab history={history} />}
+      <div className="-mr-2 max-h-[min(70vh,44rem)] overflow-y-auto overscroll-contain pr-2" data-testid="lead-tab-body" tabIndex={0} aria-label={t(`detail.tab.${tab}`)}>
+        {tab === 'activity' && <ActivityTab lead={lead} />}
+        {tab === 'matches' && <MatchesTab lead={lead} matches={matches} />}
+        {tab === 'appointments' && <AppointmentsTab lead={lead} appts={appts} />}
+        {tab === 'tasks' && <TasksTab lead={lead} tasks={tasks} />}
+        {tab === 'assignments' && <AssignmentsTab history={history} />}
+      </div>
     </section>
   )
 }
@@ -78,6 +80,7 @@ function ActivityTab({ lead }: { lead: Lead }) {
   return (
     <div className="flex flex-col gap-4">
       {edit && (
+        <div className="sticky top-0 z-10 -mb-1 bg-card pb-1">
         <div className="flex flex-col gap-2 rounded-lg border bg-muted/30 p-3" data-testid="activity-composer">
           <Textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} className="bg-card" placeholder={t('composer.placeholder')} aria-label={t('composer.label')} />
           <div className="flex flex-wrap items-center gap-2">
@@ -86,6 +89,7 @@ function ActivityTab({ lead }: { lead: Lead }) {
             <Button size="sm" variant="secondary" onClick={() => save('whatsapp')}><MessageCircle className="text-success" />{t('composer.whatsapp')}</Button>
             <span className="flex items-center gap-1 text-meta text-ai"><Sparkles className="size-3.5" aria-hidden="true" />{t('composer.aiHint')}</span>
           </div>
+        </div>
         </div>
       )}
       <ActivityTimeline refTo={{ kind: 'lead', id: lead.id }} limit={80} />

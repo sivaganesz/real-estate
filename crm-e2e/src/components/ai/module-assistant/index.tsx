@@ -15,7 +15,7 @@
  *   <ModuleAssistant module="import" kind="leads" onMapping={useMapping} />           // sheet columns → fields
  *   <ModuleAssistant module="insights" scope="team" />                                // dashboard insights
  */
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { ChartNoAxesCombined, MessageSquareText } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAI } from '@/ai'
@@ -45,7 +45,7 @@ export type ModuleAssistantProps = Common & (
   | { module: 'propertyEdit'; propertyId?: ID; defaultText?: string }
   | { module: 'propertyMatch'; leadId?: ID; propertyId?: ID }
   | ({ module: 'appointmentCreate' } & AppointmentCreateProps)
-  | { module: 'followUp'; leadId?: ID }
+  | { module: 'followUp'; leadId?: ID; children?: ReactNode }
   | ({ module: 'import' } & ImportAssistProps)
   | { module: 'insights'; scope?: 'personal' | 'team' | 'business' }
 )
@@ -98,7 +98,7 @@ export function ModuleAssistant(props: ModuleAssistantProps) {
     case 'propertyEdit': return <RecordEditAssistant kind="property" id={props.propertyId} compact={props.compact} className={props.className} defaultText={props.defaultText} />
     case 'propertyMatch': return <PropertyMatchAssistant leadId={props.leadId} propertyId={props.propertyId} compact={props.compact} className={props.className} />
     case 'appointmentCreate': return <AppointmentCreateAssistant {...props} />
-    case 'followUp': return <FollowUpAssistant leadId={props.leadId} compact={props.compact} className={props.className} />
+    case 'followUp': return <FollowUpAssistant leadId={props.leadId} compact={props.compact} className={props.className}>{props.children}</FollowUpAssistant>
     case 'import': return <ImportAssistant {...props} />
     case 'insights': return <InsightsAssistant scope={props.scope} compact={props.compact} className={props.className} />
   }

@@ -3,7 +3,7 @@
  * qualification, Property matching and Follow-up. They read the record, propose changes as cards the user confirms,
  * and show every AI result with the Demo AI badge.
  */
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { BadgeCheck, CalendarClock, CircleCheck, CircleDot, ClipboardCheck, Handshake, PencilLine, RefreshCw, Send, Star, Target } from 'lucide-react'
 import i18next from 'i18next'
 import { useTranslation } from 'react-i18next'
@@ -227,7 +227,11 @@ export function PropertyMatchAssistant({ leadId, propertyId, compact, className 
 
 const PURPOSES: MessagePurpose[] = ['intro', 'followUp', 'visitConfirm', 'postVisit', 'offer', 'reminder']
 
-export function FollowUpAssistant({ leadId, compact, className }: { leadId?: ID; compact?: boolean; className?: string }) {
+/**
+ * Next step, best time to follow up and a ready message. With `children` (the lead page passes its message composer)
+ * the composer replaces the built-in draft, so there is one place to pick the purpose, channel and tone and send.
+ */
+export function FollowUpAssistant({ leadId, compact, className, children }: { leadId?: ID; compact?: boolean; className?: string; children?: ReactNode }) {
   const { t } = useTranslation(['ai', 'leads', 'catalogue'])
   const { ai, context } = useAI()
   const lead = useDb((db) => db.leads.find((l) => l.id === leadId))
@@ -235,7 +239,8 @@ export function FollowUpAssistant({ leadId, compact, className }: { leadId?: ID;
   const [tone, setTone] = useState<'english' | 'hinglish'>('english')
   const [purpose, setPurpose] = useState<MessagePurpose | undefined>()
   const now = useNow()
-  const call = useAssistCall<{ next: NextActionSuggestion; score: LeadScore; draft: AIDraft; mode: CommandPlan['mode'] }>()
+  const call = useAssistCall<{ next: NextActionSuggestion; score: LeadScore; draft?: AIDraft; mode: CommandPlan['mode'] }>()
+  const ownDraft = !children
   const [task, setTask] = useState<ActionProposal[]>([])
   const stamp = lead?.updatedAt
   const stagePurpose = lead ? purposeForStage(lead) : 'followUp'
@@ -248,11 +253,11 @@ export function FollowUpAssistant({ leadId, compact, className }: { leadId?: ID;
       const [next, score, msg] = await Promise.all([
         ai.suggestNextAction(leadId, ctx),
         ai.scoreLead(leadId, ctx),
-        ai.generateMessage({ leadId, purpose: effectivePurpose, channel: 'whatsapp', tone }, ctx),
+        ownDraft ? ai.generateMessage({ leadId, purpose: effectivePurpose, channel: 'whatsapp', tone }, ctx) : undefined,
       ])
-      return { next, score, draft: { leadId, channel: 'whatsapp', purpose: effectivePurpose, tone, text: msg.text }, mode: msg.mode }
+      return { next, score, draft: msg && { leadId, channel: 'whatsapp', purpose: effectivePurpose, tone, text: msg.text }, mode: msg?.mode ?? ai.mode }
     })
-  }, [leadId, stamp, tone, effectivePurpose, run, ai, context])
+  }, [leadId, stamp, tone, effectivePurpose, ownDraft, run, ai, context])
   const r = call.result
   const when = r && lead ? suggestFollowUpTime(lead, r.score.temperature, now) : undefined
   const plan = () => {
@@ -277,6 +282,8 @@ export function FollowUpAssistant({ leadId, compact, className }: { leadId?: ID;
             </div>
           )}
           {task.length > 0 && <ProposalList proposals={task} mode={r.mode} compact />}
+          {children}
+          {ownDraft && <>
           <div className="flex flex-wrap items-center gap-2">
             <Segmented
               value={tone} onChange={(v) => setTone(v)} label={t('ai:assist.followUp.tone')} variant="pill"
@@ -293,7 +300,8 @@ export function FollowUpAssistant({ leadId, compact, className }: { leadId?: ID;
               </button>
             ))}
           </div>
-          {call.busy ? <Thinking /> : <DraftCard key={`${r.draft.purpose}-${r.draft.tone}-${r.draft.text.length}`} draft={r.draft} mode={r.mode} />}
+          {call.busy ? <Thinking /> : r.draft && <DraftCard key={`${r.draft.purpose}-${r.draft.tone}-${r.draft.text.length}`} draft={r.draft} mode={r.mode} />}
+          </>}
         </div>
       )}
     </AssistantShell>

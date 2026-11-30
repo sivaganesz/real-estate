@@ -78,7 +78,7 @@ export function QualificationCard({ lead }: { lead: Lead }) {
   }
   const known = card.known.length
   return (
-    <section aria-labelledby="qual-title" className="flex flex-col gap-3 rounded-lg border bg-card p-4 shadow-card md:p-5" data-testid="qualification-card">
+    <section aria-labelledby="qual-title" className="@container flex flex-col gap-3 rounded-lg border bg-card p-4 shadow-card md:p-5" data-testid="qualification-card">
       <div className="flex items-center gap-3">
         <ProgressRing value={(known / 4) * 100} size={44} tone={known === 4 ? 'success' : known >= 2 ? 'primary' : 'warning'} label={t('leads:qualify.title')}>{known}/4</ProgressRing>
         <div className="min-w-0 flex-1">
@@ -87,13 +87,14 @@ export function QualificationCard({ lead }: { lead: Lead }) {
         </div>
         <DemoAIBadge mode={res?.mode ?? ai.mode} />
       </div>
-      <ul className="grid grid-cols-2 gap-1.5">
+      {/* one row when the card is wide (each check stacked icon-over-label while the row is tight); 2 × 2 in the narrow side column */}
+      <ul className="grid grid-cols-2 gap-1.5 @[22rem]:grid-cols-4">
         {card.checks.map((c) => (
-          <li key={c.key} className={cn('flex items-center gap-1.5 rounded-md px-2 py-1.5 text-meta font-medium', c.known ? 'bg-success-soft text-success' : 'bg-muted text-muted-foreground')}>
+          <li key={c.key} className={cn('flex items-center gap-1.5 rounded-md px-2 py-1.5 text-meta font-medium @min-[22rem]:@max-[40rem]:flex-col @min-[22rem]:@max-[40rem]:justify-center @min-[22rem]:@max-[40rem]:gap-0.5 @min-[22rem]:@max-[40rem]:px-1 @min-[22rem]:@max-[40rem]:text-center', c.known ? 'bg-success-soft text-success' : 'bg-muted text-muted-foreground')}>
             {c.known ? <Check className="size-3.5" aria-hidden="true" /> : <CircleDot className="size-3.5" aria-hidden="true" />}
             <span className="text-foreground">{t(`leads:qualify.check.${c.key}`)}</span>
             <span className="sr-only">{c.known ? t('leads:qualify.isKnown') : t('leads:qualify.isMissing')}</span>
-            <span aria-hidden="true" className="ml-auto">{c.known ? '✓' : '?'}</span>
+            <span aria-hidden="true" className="ml-auto @min-[22rem]:@max-[40rem]:hidden">{c.known ? '✓' : '?'}</span>
           </li>
         ))}
       </ul>
@@ -110,7 +111,7 @@ export function QualificationCard({ lead }: { lead: Lead }) {
         <div className="flex flex-col gap-3" aria-label={t('leads:qualify.ask')}>
           <p className="flex items-center gap-1.5 text-meta font-semibold text-ai"><Sparkles className="size-3.5" aria-hidden="true" />{t('leads:qualify.ask')}</p>
           {[...card.questions, ...extras].map((q) => (
-            <div key={q.field} className="flex flex-col gap-1.5">
+            <div key={q.field} className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
               <p className="text-sm">
                 {t(q.prompt)}
                 {q.essential && <span className="ml-1.5 rounded-full bg-warning-soft px-1.5 text-micro font-semibold text-warning">{t('leads:qualify.essential')}</span>}
@@ -124,7 +125,7 @@ export function QualificationCard({ lead }: { lead: Lead }) {
       )}
       {known === 4 && !extras.length && <p className="flex items-center gap-1.5 text-meta text-success"><ClipboardCheck className="size-4" aria-hidden="true" />{t('leads:qualify.complete')}</p>}
       <Collapsible>
-        <CollapsibleTrigger className="text-meta font-medium text-primary hover:underline">{t('leads:qualify.readiness', { score: ready.total })}</CollapsibleTrigger>
+        <CollapsibleTrigger className="whitespace-nowrap text-meta font-medium text-primary hover:underline">{t('leads:qualify.readiness', { score: ready.total })}</CollapsibleTrigger>
         <CollapsibleContent className="mt-2 flex flex-col gap-2">
           {ready.rows.map((r) => (
             <div key={r.key} className="flex flex-col gap-1">
@@ -143,7 +144,7 @@ export function QualificationCard({ lead }: { lead: Lead }) {
 type Channel = 'whatsapp' | 'sms' | 'email'
 const PURPOSES: MessagePurpose[] = MESSAGE_PURPOSES.filter((p) => p !== 'share')
 
-export function MessageComposer({ lead, defaultPurpose = 'followUp' }: { lead: Lead; defaultPurpose?: MessagePurpose }) {
+export function MessageComposer({ lead, defaultPurpose = 'followUp', embedded }: { lead: Lead; defaultPurpose?: MessagePurpose; embedded?: boolean }) {
   const { t } = useTranslation(['leads', 'catalogue'])
   const { ai, context } = useAI()
   const { can } = usePermission()
@@ -165,9 +166,9 @@ export function MessageComposer({ lead, defaultPurpose = 'followUp' }: { lead: L
   const href = channel === 'whatsapp' ? waLink(lead.phone, text) : channel === 'sms' ? `sms:${lead.phone}?body=${encodeURIComponent(text)}` : mailtoLink(lead.email, t(`catalogue:messagePurpose.${purpose}`), text)
   const disabled = !text.trim() || (channel === 'email' ? !lead.email : !lead.phone)
   return (
-    <section aria-labelledby="msg-title" className="flex flex-col gap-3 rounded-lg border bg-card p-4 shadow-card md:p-5" data-testid="message-composer">
+    <section aria-labelledby="msg-title" className={cn('flex flex-col gap-3 rounded-lg border bg-card', embedded ? 'p-3' : 'p-4 shadow-card md:p-5')} data-testid="message-composer">
       <div className="flex items-center gap-2">
-        <h2 id="msg-title" className="flex flex-1 items-center gap-2 text-base font-semibold"><MessageSquare className="size-4 text-muted-foreground" aria-hidden="true" />{t('leads:msg.title')}</h2>
+        <h2 id="msg-title" className={cn('flex flex-1 items-center gap-2 font-semibold', embedded ? 'text-sm' : 'text-base')}><MessageSquare className="size-4 text-muted-foreground" aria-hidden="true" />{t('leads:msg.title')}</h2>
         <DemoAIBadge mode={mode} />
       </div>
       <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('leads:msg.purpose')}>
