@@ -40,7 +40,7 @@ export function RoleList({ onDone }: { onDone?: () => void }) {
         if (!people.length) return null;
         return (
           <div key={role} className="py-1">
-            <p className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-400">{ROLE_LABEL[role]}</p>
+            <p className="px-2 pb-1 text-[0.7333rem] font-semibold uppercase tracking-[0.06em] text-slate-400">{ROLE_LABEL[role]}</p>
             {people.map((p) => {
               const current = p.id === user?.id;
               return (

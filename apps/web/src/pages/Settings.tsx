@@ -49,7 +49,7 @@ export function Settings() {
         <Tile icon={<Clock className="h-4 w-4" />} label="Unit hold" tone="text-slate-700" glow="bg-slate-100" value={s ? `${s.holdDays} day${s.holdDays === 1 ? '' : 's'}` : '–'} hint="a unit is held for a buyer" />
       </div>
 
-      <div className="mt-4 grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_400px]">
+      <div className="mt-4 grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_26.6667rem]">
         <section className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-card">
           <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-5 py-3.5">
             <p className="text-sm font-semibold text-slate-900">Team</p>
@@ -72,7 +72,7 @@ export function Settings() {
                       {u.email}
                       {u.phone && ` · ${u.phone}`}
                     </p>
-                    {u.role === 'executive' && nameOf(u.managerId) && <p className="truncate text-[11px] text-slate-400">Reports to {nameOf(u.managerId)}</p>}
+                    {u.role === 'executive' && nameOf(u.managerId) && <p className="truncate text-[0.7333rem] text-slate-400">Reports to {nameOf(u.managerId)}</p>}
                   </div>
                   {!u.active && <Badge tone="red">Switched off</Badge>}
                   <Badge tone={ROLE_TONE[u.role]} className="hidden sm:inline-flex">
@@ -120,10 +120,10 @@ function Permissions() {
         <p className="text-xs text-slate-500">Checked on the server for every action; screens only hide what a role can't use.</p>
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[480px] text-sm">
+        <table className="w-full min-w-[32rem] text-sm">
           <thead>
             <tr className="border-b border-slate-100 bg-slate-50/70 text-left">
-              <th className="px-5 py-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">Can they…</th>
+              <th className="px-5 py-2.5 text-[0.7333rem] font-semibold uppercase tracking-[0.08em] text-slate-400">Can they…</th>
               {ROLES.map((r) => (
                 <th key={r} className="w-24 py-2.5 text-center sm:w-36">
                   <Badge tone={ROLE_TONE[r]}>{ROLE_LABEL[r]}</Badge>
@@ -134,7 +134,7 @@ function Permissions() {
           {groups.map((group) => (
             <tbody key={group}>
               <tr>
-                <th colSpan={ROLES.length + 1} className="px-5 pb-1.5 pt-4 text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">
+                <th colSpan={ROLES.length + 1} className="px-5 pb-1.5 pt-4 text-left text-[0.7333rem] font-semibold uppercase tracking-[0.08em] text-slate-400">
                   {group}
                 </th>
               </tr>

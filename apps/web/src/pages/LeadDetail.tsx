@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import clsx from 'clsx';
-import { ArrowLeft, CalendarClock, Check, ChevronDown, CircleDot, FileText, Home, MessageCircle, MoreHorizontal, Pencil, Phone, PhoneCall, Shield, ShieldCheck, Sparkles, StickyNote, Users, Wallet, Wand2 } from 'lucide-react';
+import { ArrowLeft, CalendarClock, Check, CircleDot, FileText, Home, MessageCircle, MoreHorizontal, Pencil, Phone, PhoneCall, Shield, ShieldCheck, Sparkles, StickyNote, Users, Wallet, Wand2 } from 'lucide-react';
 import {
   CALL_OUTCOMES,
   FINANCING_LABEL,
@@ -22,13 +22,14 @@ import {
   type Temperature,
 } from '@estate/shared';
 import { api } from '../lib/api';
-import { useAuth, useUsers } from '../lib/auth';
+import { useAuth } from '../lib/auth';
 import { TEMP_DOT, prettyPhone, waLink, type Lead, type TimelineItem } from '../lib/leads';
-import { Avatar, Badge, Button, Drawer, EmptyState, ErrorNote, PageLoader, Select, Textarea } from '../components/ui';
+import { Avatar, Badge, Button, Drawer, EmptyState, ErrorNote, PageLoader, Textarea } from '../components/ui';
 import { Popover } from '../components/Popover';
 import { RequirementEditor } from '../components/RequirementEditor';
 import { BAND_STYLE, ScoreRing, budgetText, shortDate, whatAndWhere, type MatchItem } from '../components/leadBits';
 import { useToast } from '../components/toast';
+import { AssignControl, OwnerChip } from '../components/WorkBits';
 import { useAssistant, useAssistantPage } from '../ai/assistant';
 import { leadSlots } from '../slots-leads';
 
@@ -74,7 +75,7 @@ export function LeadDetail() {
         <ArrowLeft className="h-4 w-4" /> Leads
       </Link>
 
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="min-w-0 space-y-4">
           {[...leadSlots.hero, ...leadSlots.next, ...leadSlots.top].map((S, i) => (
             <S key={i} lead={lead} />
@@ -144,9 +145,9 @@ function Profile({ lead, onTemperature, onEdit }: { lead: Lead; onTemperature: (
             <p className="mt-0.5 text-xs text-slate-400">
               <span className="font-mono">{lead.code}</span> · {LEAD_SOURCE_LABEL[lead.source]} · {shortDate(lead.createdAt, true)}
             </p>
-            <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-500">
+            <div className="mt-1 flex items-center gap-1 text-xs text-slate-500">
               Agent: <Owner lead={lead} />
-            </p>
+            </div>
           </div>
           <Popover
             label="More for this lead"
@@ -241,7 +242,7 @@ function Profile({ lead, onTemperature, onEdit }: { lead: Lead; onTemperature: (
 function Metric({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="flex flex-col items-center gap-1.5 rounded-2xl border border-slate-200/80 px-1 py-3 text-center">
-      <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-slate-500">{title}</p>
+      <p className="text-[0.6667rem] font-semibold uppercase tracking-[0.06em] text-slate-500">{title}</p>
       {children}
     </div>
   );
@@ -252,7 +253,7 @@ const Blank = () => <span className="flex h-12 w-12 items-center justify-center 
 function ProfileSection({ icon, title, children }: { icon: ReactNode; title: string; children: ReactNode }) {
   return (
     <div className="border-t border-slate-100 px-5 py-4">
-      <p className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+      <p className="mb-1.5 flex items-center gap-1.5 text-[0.7333rem] font-semibold uppercase tracking-[0.08em] text-slate-500">
         {icon}
         {title}
       </p>
@@ -261,40 +262,13 @@ function ProfileSection({ icon, title, children }: { icon: ReactNode; title: str
   );
 }
 
+/** Who owns the lead. Managers also get a visible Assign / Reassign button (on wide screens it sits by the sales stage). */
 function Owner({ lead }: { lead: Lead }) {
   const { can } = useAuth();
-  const users = useUsers();
-  const qc = useQueryClient();
-  const toast = useToast();
-  const assign = useMutation({
-    mutationFn: (ownerId: string) => api.post(`/leads/${lead.id}/assign`, { ownerId }),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['lead', lead.id] });
-      void qc.invalidateQueries({ queryKey: ['leads'] });
-      toast('Owner changed');
-    },
-  });
-  if (!can('lead.assign'))
-    return <span className={clsx('font-medium', lead.ownerName ? 'text-slate-700' : 'text-amber-700')}>{lead.ownerName ?? 'Unassigned'}</span>;
-  // Managers change the agent right here: a plain-looking select with a small arrow.
   return (
-    <span className="relative inline-flex items-center">
-    <Select
-      className={clsx('h-auto w-auto cursor-pointer rounded-md border-0 bg-transparent bg-none py-0 pl-0 pr-4 text-xs font-medium shadow-none hover:text-brand-700 focus:ring-2', lead.ownerId ? 'text-slate-700' : 'text-amber-700')}
-      value={lead.ownerId ?? ''}
-      onChange={(e) => e.target.value && assign.mutate(e.target.value)}
-      aria-label="Agent"
-    >
-      {!lead.ownerId && <option value="">Unassigned — choose</option>}
-      {users.data
-        ?.filter((u) => u.active && u.role !== 'admin')
-        .map((u) => (
-          <option key={u.id} value={u.id}>
-            {u.name}
-          </option>
-        ))}
-    </Select>
-    <ChevronDown className="pointer-events-none absolute right-0 h-3 w-3 text-slate-400" />
+    <span className="inline-flex items-center gap-2">
+      <OwnerChip name={lead.ownerName} full className="text-xs font-medium text-slate-700" />
+      {can('lead.assign') && OPEN_STAGES.includes(lead.stage) && <AssignControl lead={{ id: lead.id, name: lead.name, ownerId: lead.ownerId }} align="left" className="lg:hidden" />}
     </span>
   );
 }
@@ -351,7 +325,7 @@ function Qualification({ lead, onEdit }: { lead: Lead; onEdit: () => void }) {
     <div className="space-y-5">
       <div>
         <div className="mb-2 flex items-center justify-between gap-2">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">What they want</p>
+          <p className="text-[0.7333rem] font-semibold uppercase tracking-[0.08em] text-slate-500">What they want</p>
           {can('lead.editOwn') && (
             <Button size="sm" variant="ghost" icon={<Pencil className="h-3.5 w-3.5" />} onClick={onEdit}>
               Edit
@@ -376,7 +350,7 @@ function Qualification({ lead, onEdit }: { lead: Lead; onEdit: () => void }) {
         )}
       </div>
       <div className="border-t border-slate-100 pt-4">
-        <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">Contact</p>
+        <p className="mb-2 text-[0.7333rem] font-semibold uppercase tracking-[0.08em] text-slate-500">Contact</p>
         <dl className="grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2">
           <Row label="Phone" value={prettyPhone(lead.phone)} />
           {lead.email && <Row label="Email" value={lead.email} />}
@@ -386,7 +360,7 @@ function Qualification({ lead, onEdit }: { lead: Lead; onEdit: () => void }) {
       </div>
       {lead.enquiries.length > 0 && (
         <div className="border-t border-slate-100 pt-4">
-          <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">Enquiries · {lead.enquiries.length}</p>
+          <p className="mb-2 text-[0.7333rem] font-semibold uppercase tracking-[0.08em] text-slate-500">Enquiries · {lead.enquiries.length}</p>
           <ul className="space-y-2 text-sm">
             {lead.enquiries
               .slice()
@@ -472,11 +446,11 @@ function History({ items = [], loading }: { items?: TimelineItem[]; loading: boo
   const past = items.filter((i) => i.status !== 'planned');
   return (
     <ol className="mt-5 space-y-4">
-      {planned.length > 0 && <li className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">Coming up</li>}
+      {planned.length > 0 && <li className="text-[0.7333rem] font-semibold uppercase tracking-[0.08em] text-slate-400">Coming up</li>}
       {planned.map((i) => (
         <TimelineEntry key={i.id} i={i} />
       ))}
-      {planned.length > 0 && past.length > 0 && <li className="pt-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">Earlier</li>}
+      {planned.length > 0 && past.length > 0 && <li className="pt-2 text-[0.7333rem] font-semibold uppercase tracking-[0.08em] text-slate-400">Earlier</li>}
       {past.map((i) => (
         <TimelineEntry key={i.id} i={i} />
       ))}
@@ -524,7 +498,7 @@ function TimelineEntry({ i }: { i: TimelineItem }) {
         {!!i.properties?.length && (
           <div className="mt-1 flex flex-wrap gap-1">
             {i.properties.map((p) => (
-              <Link key={p.id} to={`/properties/${p.id}`} className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-600 hover:bg-brand-50">
+              <Link key={p.id} to={`/properties/${p.id}`} className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[0.7333rem] text-slate-600 hover:bg-brand-50">
                 {p.title}
               </Link>
             ))}

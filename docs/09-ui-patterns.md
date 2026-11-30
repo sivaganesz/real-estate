@@ -25,7 +25,7 @@ Most pages follow the same three layers:
 
 | Screen | File | Notes |
 |---|---|---|
-| Leads list | `pages/Leads.tsx` | Tiles, tabs, rows grouped by due date, preview panel |
+| Leads list | `pages/Leads.tsx` | Tiles, tabs, rows grouped by due date, preview panel (name and Open, Call / WhatsApp / Done, next step with a suggested property they haven’t seen, four fact boxes, best matches, a “What happened?” box that saves a note to the timeline) |
 | Pipeline | `features/pipeline.tsx` | Outcomes row (status 2 × 2, Booked, Lost), flow band, columns |
 | Lead page | `pages/LeadDetail.tsx` | Two columns; most parts come from slots |
 | Deals | `pages/Deals.tsx` | Tiles, *Needs your action*, step tabs, preview panel |
@@ -33,7 +33,7 @@ Most pages follow the same three layers:
 | Properties | `pages/Properties.tsx`, `PropertyList.tsx`, `ProjectsTab.tsx` | Shared search row, status tabs with filters, table or grid |
 | Property page | `pages/PropertyDetail.tsx`, `components/property/*` | Collage, five tabs, neighbourhood explorer |
 | Settings | `pages/Settings.tsx` | Tiles, team, approval ladder, permissions table |
-| Today | `pages/Today.tsx` picks `TodayExec`, `TodayManager` or `TodayAdmin`; tiles in `components/Bento.tsx` | Bento tiles; greets by first name |
+| Today | `pages/Today.tsx` picks `TodayExec`, `TodayManager` or `TodayAdmin`; tiles in `components/Bento.tsx`, `Priorities.tsx` (executive), `TeamToday.tsx` (manager, admin) | Bento tiles; greets by first name; the "what to do now" list comes right after the hero on phones. Manager and admin: two stacked columns on wide screens (no stretched tiles), with `contents` wrappers and `order-*` classes keeping the phone order |
 
 ![Pipeline](images/leads-pipeline.png)
 
@@ -56,6 +56,8 @@ Most pages follow the same three layers:
 | `ScoreRing`, `BAND_STYLE`, `StageLabel`, `STAGE_DOT`, `budgetText`, `whatAndWhere`, `shortDate`, `daysFromToday`, `matchTone` | `components/leadBits.tsx` | Anything that shows a lead |
 | `StepTrack`, `PriceTrack`, `NextStepNote` | `components/DealSteps.tsx` | Anything that shows a deal |
 | `Tile`, `TileHead`, `DayHeadline`, `greeting()`, the dashboard tiles | `components/Bento.tsx` | Today dashboards |
+| `ReasonChip`, `OwnerChip`, `AssignControl` (+ `useAssign`, `useAssignees`), `RecordOutcomeButton`, `LatestBookings` | `components/WorkBits.tsx` | Why a row is on a list, who owns a lead, assigning, recording a visit or call outcome, the latest bookings |
+| `needsOutcome`, `rankPriorities`, `dayHeadline`, reason text | `@estate/shared` (`today.ts`) | The rules behind the Today lists, Calendar and the lead page |
 | `useConfirm()`, `useToast()` | `components/confirm.tsx`, `components/toast.tsx` | Never the browser's alert, confirm or prompt |
 
 The small page `Tile` (icon, label, number, hint, corner circle) is copied in
@@ -102,9 +104,18 @@ registered:
 Registration happens in `features/*.tsx`, e.g.
 `leadSlots.tabs.push({ key: 'matches', label: 'Matches', useCount: useMatchCount, C: LeadMatches })`.
 
+## 5b. Shell and size
+
+- Executives and managers get the top navbar; admins get the sidebar, which folds to an icon rail (the button beside the logo; names show on hover; remembered on the device under `sidebarCollapsed`).
+- Pages and the top bar share one width, `PAGE_WIDTH` in `components/Layout.tsx` (`max-w-[1600px]`), with a small side gutter.
+- Desktop (1024 px and wider) uses a 13.5 px base font, so 100% browser zoom looks the way 90% did on the old 15 px base. Phones keep 16 px so form fields never zoom on iOS.
+- Write sizes in rem, never px: arbitrary values are `px / 15` rem (`text-[0.7333rem]` is the old 11 px), so they follow the base font. Only hairlines stay in px (borders, rings, shadows, clip shapes).
+- `xl` is 1152 px and `2xl` 1382 px (10% under Tailwind's defaults, matching the smaller base). Wide-screen hooks use the same number: `useMedia('(min-width: 1152px)')`.
+- Page grids use `grid-cols-1` on phones so a wide row (a scrolling tab strip) can't stretch the column past the screen.
+
 ## 6. Phones
 
 - The sidebar becomes a bottom bar; the role switch is a *Role* tab there.
-- Preview panels show only at 1280 px and wider (`useMedia('(min-width: 1280px)')`); below that a row opens the full page.
+- Preview panels show only at 1152 px and wider (`useMedia('(min-width: 1152px)')`); below that a row opens the full page.
 - Pipeline cards move through their *Move to…* menu (touch drag isn't supported).
 - The Calendar shows a day picker; the Today card keeps only the overdue part.

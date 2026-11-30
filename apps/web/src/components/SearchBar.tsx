@@ -35,7 +35,7 @@ export function SearchBar({
         onSearch(value.trim());
       }}
       className={clsx(
-        'flex min-h-[54px] min-w-[260px] flex-1 items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-2.5 shadow-sm focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-100',
+        'flex min-h-[3.6rem] min-w-[17.3333rem] flex-1 items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-2.5 shadow-sm focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-100',
         className,
       )}
     >

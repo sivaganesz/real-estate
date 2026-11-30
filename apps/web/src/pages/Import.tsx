@@ -213,7 +213,7 @@ function Columns({ batch, fields, onChange, onNext }: { batch: Batch; fields: { 
         {batch.aiUsed && ' · the AI suggested some columns'}. {unsure ? `${unsure} to look at.` : 'Everything matched.'} Columns you don't map are kept as internal details on each property, so nothing is lost.
       </p>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[640px] text-sm">
+        <table className="w-full min-w-[42.6667rem] text-sm">
           <thead className="text-left text-xs text-slate-500">
             <tr>
               <th className="pb-2 font-medium">Heading in the file</th>
@@ -226,7 +226,7 @@ function Columns({ batch, fields, onChange, onNext }: { batch: Batch; fields: { 
             {batch.mapping.map((m) => (
               <tr key={m.column} className={clsx(m.confidence === 'check' && 'bg-amber-50/40')}>
                 <td className="py-2 pr-3 font-medium text-slate-800">{m.header}</td>
-                <td className="max-w-[220px] truncate py-2 pr-3 text-xs text-slate-500">{m.samples.join(' · ') || '(empty)'}</td>
+                <td className="max-w-[14.6667rem] truncate py-2 pr-3 text-xs text-slate-500">{m.samples.join(' · ') || '(empty)'}</td>
                 <td className="py-2 pr-3">
                   <Select className="py-1.5" value={m.field} onChange={(e) => update.mutate({ mapping: [{ column: m.column, field: e.target.value }] })}>
                     {fields.map((f) => (

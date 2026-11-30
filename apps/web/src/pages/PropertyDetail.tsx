@@ -292,7 +292,7 @@ function Tabs({ p, tab, onTab }: { p: Property; tab: Tab; onTab: (t: Tab) => voi
             className={clsx('-mb-px flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm transition', tab === t.key ? 'border-brand-600 font-semibold text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-800')}
           >
             {t.label}
-            {t.count !== undefined && <span className={clsx('rounded-full px-1.5 text-[11px]', tab === t.key ? 'bg-brand-50 text-brand-800' : 'bg-slate-100 text-slate-500')}>{t.count}</span>}
+            {t.count !== undefined && <span className={clsx('rounded-full px-1.5 text-[0.7333rem]', tab === t.key ? 'bg-brand-50 text-brand-800' : 'bg-slate-100 text-slate-500')}>{t.count}</span>}
           </button>
         ))}
       </div>
@@ -332,7 +332,7 @@ function HeaderFacts({ p }: { p: Property }) {
             <Icon className="h-4 w-4" aria-hidden />
           </span>
           <div className="min-w-0">
-            <dt className="text-[11px] text-slate-500">{label}</dt>
+            <dt className="text-[0.7333rem] text-slate-500">{label}</dt>
             <dd className="truncate text-sm font-semibold text-slate-900">{value}</dd>
           </div>
         </div>

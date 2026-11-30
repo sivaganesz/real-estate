@@ -40,7 +40,7 @@ export function TowerGrid({ units, onPick, compact }: { units: DrawUnit[]; onPic
         <tbody>
           {floors.map((f) => (
             <tr key={f}>
-              <td className="pr-1 text-right text-[11px] text-slate-400">F{f}</td>
+              <td className="pr-1 text-right text-[0.7333rem] text-slate-400">F{f}</td>
               {units
                 .filter((u) => (u.floor ?? 0) === f)
                 .sort((a, b) => a.pos - b.pos)
@@ -53,7 +53,7 @@ export function TowerGrid({ units, onPick, compact }: { units: DrawUnit[]; onPic
           ))}
           <tr>
             <td />
-            <td colSpan={99} className="rounded-md bg-slate-100 py-1 text-center text-[10px] uppercase tracking-wide text-slate-400">
+            <td colSpan={99} className="rounded-md bg-slate-100 py-1 text-center text-[0.6667rem] uppercase tracking-wide text-slate-400">
               Ground · entrance, lobby & parking
             </td>
           </tr>
@@ -73,7 +73,7 @@ export function SiteGrid({ units, onPick, compact }: { units: DrawUnit[]; onPick
         const row = units.filter((u) => u.blockIndex === b).sort((a, c) => a.pos - c.pos);
         return (
           <div key={b}>
-            <p className="mb-1 text-[11px] font-medium text-slate-500">{row[0]?.blockName}</p>
+            <p className="mb-1 text-[0.7333rem] font-medium text-slate-500">{row[0]?.blockName}</p>
             <div className="flex flex-wrap gap-1">
               {row.map((u) => (
                 <UnitCell key={u.unitNumber} u={u} onPick={onPick} compact={compact} />
@@ -83,14 +83,14 @@ export function SiteGrid({ units, onPick, compact }: { units: DrawUnit[]; onPick
           </div>
         );
       })}
-      <div className="rounded-lg bg-emerald-100/70 py-2 text-center text-[11px] font-medium text-emerald-800">Park · open space reserve (OSR)</div>
+      <div className="rounded-lg bg-emerald-100/70 py-2 text-center text-[0.7333rem] font-medium text-emerald-800">Park · open space reserve (OSR)</div>
     </div>
   );
 }
 
 function Road({ label }: { label: string }) {
   return (
-    <div className="my-1 flex items-center gap-2 rounded-md bg-slate-200/70 px-2 py-1 text-[10px] uppercase tracking-wide text-slate-500">
+    <div className="my-1 flex items-center gap-2 rounded-md bg-slate-200/70 px-2 py-1 text-[0.6667rem] uppercase tracking-wide text-slate-500">
       <span className="h-px flex-1 border-t border-dashed border-white" />
       {label}
       <span className="h-px flex-1 border-t border-dashed border-white" />
@@ -108,15 +108,15 @@ function UnitCell({ u, onPick, compact }: { u: DrawUnit; onPick?: (u: DrawUnit) 
       title={`${u.unitNumber} · ${u.kindLabel} · ${u.area.toLocaleString('en-IN')} sq.ft${u.price ? ` · ${formatINR(u.price)}` : ''} · ${s.label}`}
       className={clsx(
         'flex flex-col items-center justify-center rounded-lg text-center ring-1 transition',
-        compact ? 'h-11 w-[58px]' : 'h-14 w-[74px]',
+        compact ? 'h-11 w-[3.8667rem]' : 'h-14 w-[4.9333rem]',
         s.cls,
         u.dim && 'opacity-25',
         u.selected && 'ring-2 ring-slate-900',
         u.corner && 'outline outline-1 outline-offset-1 outline-slate-300',
       )}
     >
-      <span className={clsx('font-semibold', compact ? 'text-[10px]' : 'text-xs')}>{u.unitNumber}</span>
-      <span className="text-[10px] opacity-80">{u.state === 'sold' ? 'Sold' : compact ? u.kindLabel.replace(' ft', '') : u.price ? formatINR(u.price) : u.kindLabel}</span>
+      <span className={clsx('font-semibold', compact ? 'text-[0.6667rem]' : 'text-xs')}>{u.unitNumber}</span>
+      <span className="text-[0.6667rem] opacity-80">{u.state === 'sold' ? 'Sold' : compact ? u.kindLabel.replace(' ft', '') : u.price ? formatINR(u.price) : u.kindLabel}</span>
     </button>
   );
 }

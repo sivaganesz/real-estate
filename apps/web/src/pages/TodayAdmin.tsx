@@ -1,10 +1,12 @@
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import clsx from 'clsx';
-import { AlertTriangle, FileSpreadsheet, Settings, Sparkles } from 'lucide-react';
+import { AlertTriangle, FileSpreadsheet, Settings, Sparkles, Upload } from 'lucide-react';
 import { ROLE_LABEL, formatINR, relativeDay, type Role } from '@estate/shared';
 import { api } from '../lib/api';
 import { ApprovalsTile, AskButton, DayHeadline, FunnelTile, MoneyStats, ProjectPace, TeamTile, Tile, TileHead, TileLink, lastSeen, useDealSummary, useWaiting } from '../components/Bento';
+import { LatestBookings } from '../components/WorkBits';
+import { UnassignedAlert } from '../components/TeamToday';
 import { useAssistantPage } from '../ai/assistant';
 
 type Overview = {
@@ -81,19 +83,26 @@ export function TodayAdmin() {
         }
       />
 
-      <div className="grid gap-4 lg:grid-cols-12">
-        <BusinessPulse o={o.data} className="lg:col-span-5" />
-        <ApprovalsTile adminFirst className="lg:col-span-4" />
-        <PeopleTile o={o.data} className="lg:col-span-3" />
+      <UnassignedAlert />
 
-        <StockTile o={o.data} className="lg:col-span-7" />
-        <FunnelTile showSources className="lg:col-span-5" />
-
-        <div className="flex flex-col gap-4 lg:col-span-7">
-          <TeamTile label="Sales team" />
-          <ImportsTile o={o.data} className="flex-1" />
+      {/* Wide screens: two columns that stack their tiles, so a short tile never stretches to match its neighbour;
+          the last tile in each column takes up any leftover height so both columns end together.
+          Phones: one list (the column wrappers are `contents`), ordered by the order-* classes. */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <div className="contents lg:col-span-7 lg:flex lg:flex-col lg:gap-4">
+          <div className="contents lg:grid lg:grid-cols-2 lg:gap-4">
+            <ApprovalsTile adminFirst className="order-2 lg:order-none" />
+            <PeopleTile o={o.data} className="order-3 lg:order-none" />
+          </div>
+          <StockTile o={o.data} className="order-4 lg:order-none" />
+          <TeamTile label="Sales team" className="order-6 lg:order-none" />
+          <ImportsTile o={o.data} className="order-7 lg:order-none lg:flex-1" />
         </div>
-        <RecentTile o={o.data} className="lg:col-span-5" />
+        <div className="contents lg:col-span-5 lg:flex lg:flex-col lg:gap-4">
+          <BusinessPulse o={o.data} className="order-1 lg:order-none" />
+          <FunnelTile showSources className="order-5 lg:order-none" />
+          <RecentTile o={o.data} className="order-8 lg:order-none lg:flex-1" />
+        </div>
       </div>
     </div>
   );
@@ -104,7 +113,7 @@ function BusinessPulse({ o, className }: { o?: Overview; className?: string }) {
   return (
     <section className={clsx('relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-900 to-brand-700 p-6 text-white', className)}>
       <div className="absolute -right-12 -top-12 h-44 w-44 rounded-full bg-white/5" />
-      <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-white/50">Booked this month</p>
+      <p className="text-[0.7333rem] font-semibold uppercase tracking-[0.08em] text-white/50">Booked this month</p>
       <div className="mt-2 flex items-end gap-3">
         <span className="text-5xl font-semibold tracking-tight sm:text-6xl">{s ? (s.bookedThisMonth.count ? formatINR(s.bookedThisMonth.value) : '₹0') : ' '}</span>
         {s && (
@@ -120,10 +129,11 @@ function BusinessPulse({ o, className }: { o?: Overview; className?: string }) {
           <span className="text-xs text-white/60">Stock for sale</span>
           <span className="text-sm font-semibold">
             {o ? formatINR(o.stock.availableValue) : '—'}
-            {o && <span className="ml-1.5 text-[11px] font-normal text-white/50">{o.stock.available} units</span>}
+            {o && <span className="ml-1.5 text-[0.7333rem] font-normal text-white/50">{o.stock.available} units</span>}
           </span>
         </div>
       </div>
+      <LatestBookings dark limit={3} className="mt-5" />
     </section>
   );
 }
@@ -157,7 +167,7 @@ function StockTile({ o, className }: { o?: Overview; className?: string }) {
       <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {STOCK.map((x) => (
           <div key={x.key}>
-            <dt className="flex items-center gap-1.5 text-[11px] text-slate-500">
+            <dt className="flex items-center gap-1.5 text-[0.7333rem] text-slate-500">
               <span className={clsx('h-2 w-2 rounded-full', x.bar)} /> {x.label}
             </dt>
             <dd className="text-lg font-semibold text-slate-900">{s?.[x.key] ?? '—'}</dd>
@@ -175,7 +185,7 @@ function StockTile({ o, className }: { o?: Overview; className?: string }) {
       )}
       <div className="mt-5 border-t border-slate-100 pt-4">
         <div className="mb-3 flex items-center justify-between">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">Projects · selling pace</p>
+          <p className="text-[0.7333rem] font-semibold uppercase tracking-[0.08em] text-slate-400">Projects · selling pace</p>
           <TileLink to="/properties?tab=projects">Projects</TileLink>
         </div>
         <ProjectPace limit={4} />
@@ -199,7 +209,7 @@ function PeopleTile({ o, className }: { o?: Overview; className?: string }) {
       </div>
       <div className="mt-4 flex flex-wrap gap-1.5">
         {(['admin', 'manager', 'executive'] as Role[]).map((r) => (
-          <span key={r} className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] text-slate-600">
+          <span key={r} className="rounded-full bg-slate-100 px-2.5 py-1 text-[0.7333rem] text-slate-600">
             <b className="text-slate-800">{byRole(r)}</b> {ROLE_LABEL[r].toLowerCase()}
             {byRole(r) === 1 || r === 'admin' ? '' : 's'}
           </span>
@@ -207,7 +217,7 @@ function PeopleTile({ o, className }: { o?: Overview; className?: string }) {
       </div>
       {away.length > 0 && (
         <div className="mt-4 border-t border-slate-100 pt-3">
-          <p className="mb-2 text-[11px] text-slate-400">Not signed in this week</p>
+          <p className="mb-2 text-[0.7333rem] text-slate-400">Not signed in this week</p>
           <ul className="space-y-1.5">
             {away.slice(0, 3).map((p) => (
               <li key={p.id} className="flex items-center justify-between gap-2 text-xs">
@@ -236,12 +246,12 @@ function RecentTile({ o, className }: { o?: Overview; className?: string }) {
     <Tile dark className={className}>
       <TileHead dark label="Latest changes" />
       <ul className="space-y-3">
-        {(o?.recent ?? []).slice(0, 7).map((a) => {
+        {(o?.recent ?? []).slice(0, 6).map((a) => {
           const to = ENTITY_LINK[a.entity]?.(a.entityId);
           const text = <span className="line-clamp-1">{a.summary}</span>;
           return (
             <li key={a.id} className="flex items-start gap-3">
-              <span className={clsx('mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold', a.viaAI ? 'bg-ai-500/30 text-ai-100' : 'bg-white/10 text-white/80')}>
+              <span className={clsx('mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[0.6667rem] font-semibold', a.viaAI ? 'bg-ai-500/30 text-ai-100' : 'bg-white/10 text-white/80')}>
                 {a.viaAI ? <Sparkles className="h-3 w-3" /> : a.who.charAt(0)}
               </span>
               <div className="min-w-0 flex-1">
@@ -254,7 +264,7 @@ function RecentTile({ o, className }: { o?: Overview; className?: string }) {
                     text
                   )}
                 </p>
-                <p className="truncate text-[11px] text-white/50">
+                <p className="truncate text-[0.7333rem] text-white/50">
                   {a.who}
                   {a.viaAI ? ' via assistant' : ''} · {relativeDay(a.at).toLowerCase()}
                 </p>
@@ -271,7 +281,7 @@ function RecentTile({ o, className }: { o?: Overview; className?: string }) {
 /** Recent owner sheets and brochures, and whether any need a second look. */
 function ImportsTile({ o, className }: { o?: Overview; className?: string }) {
   return (
-    <Tile className={className}>
+    <Tile className={clsx('flex flex-col', className)}>
       <TileHead label="Recent imports" right={<TileLink to="/properties/import">Import</TileLink>} />
       <ul className="space-y-2.5">
         {(o?.imports ?? []).map((b) => {
@@ -284,16 +294,16 @@ function ImportsTile({ o, className }: { o?: Overview; className?: string }) {
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium text-slate-800">{b.name}</span>
-                  <span className="block truncate text-[11px] text-slate-500">
+                  <span className="block truncate text-[0.7333rem] text-slate-500">
                     {b.by ?? 'Someone'} · {relativeDay(b.at).toLowerCase()} · {b.rows} rows
                   </span>
                 </span>
                 {b.status !== 'done' ? (
-                  <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700">Not finished</span>
+                  <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-[0.7333rem] font-medium text-amber-700">Not finished</span>
                 ) : b.counts?.failed ? (
-                  <span className="shrink-0 rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-medium text-rose-700">{b.counts.failed} failed</span>
+                  <span className="shrink-0 rounded-full bg-rose-50 px-2 py-0.5 text-[0.7333rem] font-medium text-rose-700">{b.counts.failed} failed</span>
                 ) : (
-                  <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">{added} added</span>
+                  <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[0.7333rem] font-medium text-emerald-700">{added} added</span>
                 )}
               </Link>
             </li>
@@ -301,6 +311,18 @@ function ImportsTile({ o, className }: { o?: Overview; className?: string }) {
         })}
         {o && !o.imports.length && <li className="py-6 text-center text-sm text-slate-400">No imports yet. Owner sheets and brochures you load will show here.</li>}
       </ul>
+      {/* Pinned to the bottom, so a tile that fills its column still looks finished. */}
+      <div className="mt-auto pt-4">
+        <Link to="/properties/import" className="flex items-center gap-3 rounded-2xl border border-dashed border-slate-200 p-3 text-sm text-slate-600 transition hover:border-brand-300 hover:bg-brand-50/40">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
+            <Upload className="h-4 w-4" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-medium text-slate-800">Import an owner sheet or brochure</span>
+            <span className="block truncate text-[0.7333rem] text-slate-500">Excel or CSV sheets, PDF brochures and photos. You check every row before it goes live.</span>
+          </span>
+        </Link>
+      </div>
     </Tile>
   );
 }

@@ -19,7 +19,7 @@ export function Tile({ children, className, dark }: { children: React.ReactNode;
 export function TileHead({ label, right, dark }: { label: string; right?: React.ReactNode; dark?: boolean }) {
   return (
     <div className="mb-3 flex items-center justify-between gap-2">
-      <p className={clsx('text-[11px] font-semibold uppercase tracking-[0.08em]', dark ? 'text-white/50' : 'text-slate-400')}>{label}</p>
+      <p className={clsx('text-[0.7333rem] font-semibold uppercase tracking-[0.08em]', dark ? 'text-white/50' : 'text-slate-400')}>{label}</p>
       {right}
     </div>
   );
@@ -47,8 +47,9 @@ export function DayHeadline({ line, actions }: { line: string; actions?: React.R
   const date = now.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
   const first = user?.name.split(" ")[0];
   return (
-    <header className="flex flex-wrap items-end justify-between gap-4 pb-2">
-      <div>
+    // Text and buttons sit side by side from tablet width up: a long line wraps (and steps down a size); the buttons never move.
+    <header className="flex flex-col gap-4 pb-2 sm:flex-row sm:items-end sm:justify-between">
+      <div className="min-w-0 flex-1">
         <p className="text-sm font-medium text-slate-500">
           {day} · {date}
         </p>
@@ -56,9 +57,9 @@ export function DayHeadline({ line, actions }: { line: string; actions?: React.R
           {greeting(now)}
           {first ? `, ${first}` : ''}.
         </h1>
-        <p className="mt-1 text-2xl font-medium tracking-tight text-slate-400 sm:text-3xl">{line || ' '}</p>
+        <p className={clsx('mt-1 text-2xl font-medium tracking-tight text-slate-400 [text-wrap:pretty]', line.length > 70 ? 'sm:text-2xl' : 'sm:text-3xl')}>{line || ' '}</p>
       </div>
-      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+      {actions && <div className="flex shrink-0 gap-2">{actions}</div>}
     </header>
   );
 }
@@ -189,7 +190,7 @@ export function ApprovalsTile({ className, adminFirst }: { className?: string; a
                 <span className="truncate text-sm font-medium text-slate-900">{d.lead?.name ?? d.code}</span>
                 <span className="shrink-0 text-sm font-semibold text-slate-900">{formatINR(d.approval?.price)}</span>
               </span>
-              <span className="mt-0.5 flex items-center justify-between gap-2 text-[11px] text-slate-500">
+              <span className="mt-0.5 flex items-center justify-between gap-2 text-[0.7333rem] text-slate-500">
                 <span className="truncate">
                   {d.property?.title} · asked by {d.approval?.requestedByName}
                 </span>
@@ -206,9 +207,9 @@ export function ApprovalsTile({ className, adminFirst }: { className?: string; a
             <button onClick={() => setOpen(d.id)} className="w-full rounded-2xl bg-slate-50 p-3 text-left transition hover:bg-slate-100">
               <span className="flex items-center justify-between gap-2">
                 <span className="truncate text-sm font-medium text-slate-900">{d.lead?.name ?? d.code}</span>
-                <span className="shrink-0 text-[11px] font-medium text-brand-700">Confirm booking</span>
+                <span className="shrink-0 text-[0.7333rem] font-medium text-brand-700">Confirm booking</span>
               </span>
-              <span className="mt-0.5 block truncate text-[11px] text-slate-500">
+              <span className="mt-0.5 block truncate text-[0.7333rem] text-slate-500">
                 {formatINR(d.bookingRequest?.amount)} token · {d.property?.title}
               </span>
             </button>
@@ -238,7 +239,7 @@ export function TeamTile({ className, label = 'Team' }: { className?: string; la
           const healthy = Math.max(0, t.open - t.stuck - t.noNextStep);
           return (
             <li key={t.id}>
-              <Link to={`/leads?owner=${t.id}`} className="group grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1.5 sm:grid-cols-[150px_1fr_auto]">
+              <Link to={`/leads?owner=${t.id}`} className="group grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1.5 sm:grid-cols-[10rem_1fr_auto]">
                 <span className="flex min-w-0 items-center gap-2">
                   <Avatar name={t.name} size="sm" />
                   <span className="truncate text-sm font-medium text-slate-800 group-hover:text-brand-800">{t.name}</span>
@@ -263,7 +264,7 @@ export function TeamTile({ className, label = 'Team' }: { className?: string; la
         })}
         {q.data && !rows.length && <li className="py-4 text-center text-sm text-slate-400">No active sales executives yet.</li>}
       </ul>
-      <div className="mt-4 flex flex-wrap gap-3 border-t border-slate-100 pt-3 text-[11px] text-slate-500">
+      <div className="mt-4 flex flex-wrap gap-3 border-t border-slate-100 pt-3 text-[0.7333rem] text-slate-500">
         <Legend className="bg-brand-500">On track</Legend>
         <Legend className="bg-amber-300">No next step</Legend>
         <Legend className="bg-rose-400">Stuck</Legend>
@@ -286,11 +287,12 @@ export function FunnelTile({ className, showSources }: { className?: string; sho
   const f = q.data?.funnel ?? [];
   const max = Math.max(1, f[0]?.count ?? 1);
   return (
-    <Tile className={className}>
+    <Tile className={clsx('flex flex-col', className)}>
       <TileHead label="Funnel · 90 days" right={q.data && <span className="text-xs text-slate-500">{q.data.overallRate}% book</span>} />
-      <ul className="space-y-2">
+      {/* When the tile is taller than its content (it fills a column), the bars spread out instead of leaving a gap. */}
+      <ul className="flex flex-1 flex-col justify-between gap-2">
         {f.map((s, i) => (
-          <li key={s.stage} className="grid grid-cols-[84px_1fr_32px] items-center gap-2 text-xs">
+          <li key={s.stage} className="grid grid-cols-[5.6rem_1fr_2.1333rem] items-center gap-2 text-xs">
             <span className="text-slate-600">{s.label}</span>
             <span className="h-5 overflow-hidden rounded-lg bg-slate-50">
               <span
@@ -319,7 +321,7 @@ export function FunnelTile({ className, showSources }: { className?: string; sho
       )}
       {showSources && !!q.data?.sources.length && (
         <div className="mt-4 border-t border-slate-100 pt-3">
-          <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">Best sources</p>
+          <p className="mb-2 text-[0.7333rem] font-semibold uppercase tracking-[0.08em] text-slate-400">Best sources</p>
           <ul className="space-y-1.5 text-xs">
             {q.data.sources.slice(0, 4).map((s) => (
               <li key={s.source} className="flex justify-between gap-2">
@@ -339,7 +341,7 @@ export function FunnelTile({ className, showSources }: { className?: string; sho
 /** How fast each project sells, slowest first. */
 export function ProjectsTile({ className, limit = 4 }: { className?: string; limit?: number }) {
   return (
-    <Tile className={className}>
+    <Tile className={clsx('flex flex-col', className)}>
       <TileHead label="Projects · selling pace" right={<TileLink to="/properties?tab=projects">Projects</TileLink>} />
       <ProjectPace limit={limit} />
     </Tile>
@@ -350,7 +352,8 @@ export function ProjectPace({ limit = 4 }: { limit?: number }) {
   const q = useMovement();
   const projects = (q.data?.projects ?? []).slice(0, limit);
   return (
-    <ul className="space-y-3">
+    // In a stretched tile the rows spread out instead of leaving a gap at the bottom.
+    <ul className="flex flex-1 flex-col justify-between gap-3">
       {projects.map((p) => {
         const sold = p.total ? (p.soldOrBooked / p.total) * 100 : 0;
         return (
@@ -360,12 +363,12 @@ export function ProjectPace({ limit = 4 }: { limit?: number }) {
                 <span className="truncate text-sm font-medium text-slate-800 group-hover:text-brand-800">
                   {p.name} <span className="font-normal text-slate-400">· {p.locality}</span>
                 </span>
-                <span className={clsx('shrink-0 text-[11px]', p.slow ? 'font-medium text-rose-600' : 'text-slate-500')}>{p.slow ? (p.perMonth ? `${p.monthsOfStock} months of stock` : 'No sales in 90 days') : `${p.perMonth} a month`}</span>
+                <span className={clsx('shrink-0 text-[0.7333rem]', p.slow ? 'font-medium text-rose-600' : 'text-slate-500')}>{p.slow ? (p.perMonth ? `${p.monthsOfStock} months of stock` : 'No sales in 90 days') : `${p.perMonth} a month`}</span>
               </span>
               <span className="mt-1.5 flex h-1.5 overflow-hidden rounded-full bg-slate-100">
                 <span className={p.slow ? 'bg-rose-400' : 'bg-emerald-400'} style={{ width: `${sold}%` }} />
               </span>
-              <span className="mt-1 block text-[11px] text-slate-400">
+              <span className="mt-1 block text-[0.7333rem] text-slate-400">
                 {p.soldOrBooked} of {p.total} sold or booked · {p.available} available
               </span>
             </Link>
@@ -394,7 +397,7 @@ export function MoneyStats({ dark }: { dark?: boolean }) {
           <dt className={clsx('text-xs', dark ? 'text-white/60' : 'text-slate-500')}>{k}</dt>
           <dd className="text-right">
             <span className={clsx('text-sm font-semibold', dark ? 'text-white' : 'text-slate-900')}>{v}</span>
-            {hint && <span className={clsx('ml-1.5 text-[11px]', hint.includes('overdue') ? 'text-rose-400' : dark ? 'text-white/50' : 'text-slate-400')}>{hint}</span>}
+            {hint && <span className={clsx('ml-1.5 text-[0.7333rem]', hint.includes('overdue') ? 'text-rose-400' : dark ? 'text-white/50' : 'text-slate-400')}>{hint}</span>}
           </dd>
         </div>
       ))}

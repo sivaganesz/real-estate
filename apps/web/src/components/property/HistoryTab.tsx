@@ -53,8 +53,8 @@ export function HistoryTab({ id }: { id: string }) {
       <div className="space-y-5">
         {days.map((g) => (
           <section key={g.day}>
-            <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">{g.day}</p>
-            <ol className="relative space-y-3 before:absolute before:bottom-2 before:left-[15px] before:top-2 before:w-px before:bg-slate-100">
+            <p className="mb-2 text-[0.7333rem] font-semibold uppercase tracking-[0.08em] text-slate-400">{g.day}</p>
+            <ol className="relative space-y-3 before:absolute before:bottom-2 before:left-[1rem] before:top-2 before:w-px before:bg-slate-100">
               {g.list.map((i) => {
                 const k = KIND[i.kind];
                 const Icon = k.icon;

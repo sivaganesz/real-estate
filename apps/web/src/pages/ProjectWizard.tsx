@@ -346,7 +346,7 @@ function Wizard({ project, units }: { project?: Project; units: Property[] }) {
                   <div className="space-y-4">
                     {layout.towers.map((t, i) => (
                       <div key={i} className="rounded-2xl border border-slate-200 p-3">
-                        <div className="grid grid-cols-[1fr_70px_80px_90px_auto] items-end gap-2">
+                        <div className="grid grid-cols-[1fr_4.6667rem_5.3333rem_6rem_auto] items-end gap-2">
                           <Field label="Name">
                             <Input value={t.name} onChange={(e) => setTower(i, { name: e.target.value })} />
                           </Field>
@@ -374,12 +374,12 @@ function Wizard({ project, units }: { project?: Project; units: Property[] }) {
                         <div className="flex flex-wrap gap-2">
                           {t.plan.map((p, k) => (
                             <div key={k} className="rounded-xl bg-slate-50 p-2">
-                              <p className="mb-1 text-[10px] uppercase tracking-wide text-slate-400">
+                              <p className="mb-1 text-[0.6667rem] uppercase tracking-wide text-slate-400">
                                 Flat {String(k + 1).padStart(2, '0')} · {k === 0 ? 'East' : k === t.plan.length - 1 ? 'West' : k % 2 ? 'North' : 'South'}
                               </p>
                               <div className="flex gap-1">
                                 {types.map((ty) => (
-                                  <button key={ty} onClick={() => setTower(i, { plan: t.plan.map((x, j) => (j === k ? ty : x)) })} className={clsx('rounded-md px-1.5 py-0.5 text-[11px]', p === ty ? 'bg-brand-700 text-white' : 'bg-white text-slate-600 ring-1 ring-slate-200')}>
+                                  <button key={ty} onClick={() => setTower(i, { plan: t.plan.map((x, j) => (j === k ? ty : x)) })} className={clsx('rounded-md px-1.5 py-0.5 text-[0.7333rem]', p === ty ? 'bg-brand-700 text-white' : 'bg-white text-slate-600 ring-1 ring-slate-200')}>
                                     {ty.replace(' BHK', 'B')}
                                   </button>
                                 ))}
@@ -424,7 +424,7 @@ function Wizard({ project, units }: { project?: Project; units: Property[] }) {
                       const ref = x.plots[1] ?? x.plots[0];
                       return (
                         <div key={i} className="rounded-2xl border border-slate-200 p-3">
-                          <div className="grid grid-cols-[1fr_64px_80px_72px_72px_auto] items-end gap-2">
+                          <div className="grid grid-cols-[1fr_4.2667rem_5.3333rem_4.8rem_4.8rem_auto] items-end gap-2">
                             <Field label="Name">
                               <Input value={x.name} onChange={(e) => setBlock(i, { name: e.target.value })} />
                             </Field>

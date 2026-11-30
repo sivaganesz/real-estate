@@ -29,7 +29,7 @@ export function StepTrack({ d, labels, className }: { d: Pick<Deal, 'status'>; l
       {labels && (
         <div className="mt-1.5 flex gap-1">
           {DEAL_STEPS.map((s, i) => (
-            <span key={s.label} className={clsx('flex-1 truncate text-[10px]', i === at ? 'font-semibold text-slate-800' : i < at || at === 4 ? 'text-brand-700' : 'text-slate-400')}>
+            <span key={s.label} className={clsx('flex-1 truncate text-[0.6667rem]', i === at ? 'font-semibold text-slate-800' : i < at || at === 4 ? 'text-brand-700' : 'text-slate-400')}>
               {s.short}
             </span>
           ))}

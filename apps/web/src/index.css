@@ -4,6 +4,8 @@
 
 @layer base {
   html { -webkit-tap-highlight-color: transparent; }
+  /* Desktop runs compact: a 13.5 px base (what 90% zoom on the old 15 px base gave), so 100% zoom looks like 90% did. Sizes are in rem, so all of it follows, and browser zoom still scales it. Phones keep 16 px so fields never zoom on iOS. */
+  @media (min-width: 1024px) { html { font-size: 84.375%; } }
   body { @apply bg-slate-50 text-slate-800 antialiased; }
   :focus-visible { @apply outline-none ring-2 ring-brand-500 ring-offset-1; }
 

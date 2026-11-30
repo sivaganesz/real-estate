@@ -90,7 +90,7 @@ export function Neighbourhood({ p, canEdit, open, onClose, onChangeLocation }: {
           </p>
         )}
 
-        <div className="grid gap-3 lg:grid-cols-[minmax(0,360px)_1fr]">
+        <div className="grid gap-3 lg:grid-cols-[minmax(0,24rem)_1fr]">
           <div className="order-2 rounded-2xl border border-slate-200 bg-white lg:order-none">
             {editing ? (
               <PlaceForm p={p} place={editing.place} onDone={() => setEditing(null)} />
@@ -177,7 +177,7 @@ function PlaceRow({ p, n, view, manage, active, onActive, onEdit }: { p: Propert
               <span className="text-amber-700">· Route not checked</span>
             ))}
         </p>
-        {view === 'team' && <p className={clsx('text-[11px]', n.advertise ? 'text-emerald-700' : 'text-slate-400')}>{n.advertise ? 'OK to advertise' : 'Not shown to buyers'}{n.source === 'osm' ? ' · from OpenStreetMap' : ''}</p>}
+        {view === 'team' && <p className={clsx('text-[0.7333rem]', n.advertise ? 'text-emerald-700' : 'text-slate-400')}>{n.advertise ? 'OK to advertise' : 'Not shown to buyers'}{n.source === 'osm' ? ' · from OpenStreetMap' : ''}</p>}
       </div>
       {manage && (
         <Popover
@@ -304,11 +304,11 @@ function Sketch({ p, places, active, onActive }: { p: Property; places: NearbyPl
   const R = 46; // % of the box from the centre to the outer ring
   const spots = layout(places, point, far, R);
   return (
-    <div className="relative order-1 h-[300px] overflow-hidden rounded-2xl border border-slate-200 bg-emerald-50/50 sm:h-[440px] lg:order-none">
+    <div className="relative order-1 h-[20rem] overflow-hidden rounded-2xl border border-slate-200 bg-emerald-50/50 sm:h-[29.3333rem] lg:order-none">
       <div className="absolute left-1/2 top-1/2 aspect-square h-[92%] -translate-x-1/2 -translate-y-1/2">
         {rings.map((k) => (
           <div key={k} className="absolute rounded-full border border-dashed border-brand-300/70" style={{ inset: `${50 - (k / far) * R}%` }} aria-hidden>
-            <span className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 rounded bg-emerald-50 px-1 text-[10px] text-slate-500">{k} km</span>
+            <span className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 rounded bg-emerald-50 px-1 text-[0.6667rem] text-slate-500">{k} km</span>
           </div>
         ))}
         <MapPin className="absolute left-1/2 top-1/2 h-8 w-8 -translate-x-1/2 -translate-y-full fill-rose-100 text-rose-600" aria-label={p.title} />
@@ -332,7 +332,7 @@ function Sketch({ p, places, active, onActive }: { p: Property; places: NearbyPl
           );
         })}
       </div>
-      <p className="absolute bottom-2 left-3 rounded bg-white/80 px-1.5 py-0.5 text-[10px] text-slate-500">
+      <p className="absolute bottom-2 left-3 rounded bg-white/80 px-1.5 py-0.5 text-[0.6667rem] text-slate-500">
         Sketch, distances to scale (approx.){places.some((n) => n.source === 'osm') ? ' · Places © OpenStreetMap contributors' : ''}
       </p>
       {point && (

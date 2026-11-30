@@ -41,7 +41,7 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
 });
 
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(function Textarea({ className, ...rest }, ref) {
-  return <textarea ref={ref} className={clsx('input min-h-[80px] resize-y', className)} {...rest} />;
+  return <textarea ref={ref} className={clsx('input min-h-[5.3333rem] resize-y', className)} {...rest} />;
 });
 
 export function Select({ className, children, ...rest }: SelectHTMLAttributes<HTMLSelectElement>) {
@@ -134,7 +134,7 @@ export function Avatar({ name, size = 'md', soft }: { name: string; size?: 'sm' 
   return (
     <span
       title={name}
-      className={clsx('inline-flex shrink-0 items-center justify-center rounded-full', soft ? 'font-medium ring-1 ring-inset ring-black/5' : 'font-semibold text-white', size === 'sm' ? 'h-6 w-6 text-[10px]' : size === 'lg' ? 'h-12 w-12 text-sm' : soft ? 'h-9 w-9 text-xs' : 'h-8 w-8 text-xs')}
+      className={clsx('inline-flex shrink-0 items-center justify-center rounded-full', soft ? 'font-medium ring-1 ring-inset ring-black/5' : 'font-semibold text-white', size === 'sm' ? 'h-6 w-6 text-[0.6667rem]' : size === 'lg' ? 'h-12 w-12 text-sm' : soft ? 'h-9 w-9 text-xs' : 'h-8 w-8 text-xs')}
       style={/* scan-ok: avatar colour is worked out from the name */ soft ? { background: `hsl(${hue} 60% 94%)`, color: `hsl(${hue} 50% 32%)` } : { background: `hsl(${hue} 45% 48%)` }}
     >
       {initials}

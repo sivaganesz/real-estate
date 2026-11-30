@@ -1,7 +1,7 @@
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
-import { ArrowLeftRight, LogOut, Search, Sparkles } from 'lucide-react';
+import { ArrowLeftRight, LogOut, PanelLeftClose, PanelLeftOpen, Search, Sparkles } from 'lucide-react';
 import { ROLE_LABEL } from '@estate/shared';
 import { useAuth, useSwitchOptions } from '../lib/auth';
 import { NAV, TOP_NAV_ROLES, type NavItem } from '../nav';
@@ -11,10 +11,33 @@ import { AssistantPanel } from '../ai/AssistantPanel';
 import { useAssistant } from '../ai/assistant';
 import { Reminders } from '../features/activities';
 
+/** Page and top-bar width: wide, with a small gutter, so big screens are not mostly margin. */
+const PAGE_WIDTH = 'max-w-[106.6667rem]';
+
+/** Admin sidebar: open or folded to an icon rail. Remembered on this device (a view setting only). */
+function useSidebarCollapsed() {
+  const [collapsed, set] = useState(() => {
+    try {
+      return localStorage.getItem('sidebarCollapsed') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const setCollapsed = (v: boolean) => {
+    set(v);
+    try {
+      localStorage.setItem('sidebarCollapsed', v ? '1' : '0');
+    } catch {
+      /* storage blocked: the choice lasts until reload */
+    }
+  };
+  return [collapsed, setCollapsed] as const;
+}
+
 /**
  * Two shells, same pages:
- * - executives (few menu items, out in the field) get a slim top navbar;
- * - managers and admins (more sections) get a sidebar.
+ * - executives and managers (six menu items) get a slim top navbar;
+ * - admins (more sections, incl. Settings) get a sidebar.
  * On phones everyone gets the bottom tab bar.
  */
 export function Layout() {
@@ -22,17 +45,18 @@ export function Layout() {
   const assistant = useAssistant();
   // The full Assistant page takes the place of the side panel.
   const onAssistantPage = useLocation().pathname === '/assistant';
+  const [collapsed, setCollapsed] = useSidebarCollapsed();
   if (!user) return null;
   const items = NAV.filter((n) => !n.permission || can(n.permission));
   const topNav = TOP_NAV_ROLES.includes(user.role);
 
   return (
-    <div className={clsx('min-h-screen transition-[padding]', assistant.open && !onAssistantPage && 'lg:pr-[420px]')}>
-      {!topNav && <Sidebar items={items} />}
+    <div className={clsx('min-h-screen transition-[padding]', assistant.open && !onAssistantPage && 'lg:pr-[28rem]')}>
+      {!topNav && <Sidebar items={items} collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} />}
 
-      <div className={clsx(!topNav && 'lg:pl-60')}>
+      <div className={clsx('transition-[padding]', !topNav && (collapsed ? 'lg:pl-16' : 'lg:pl-60'))}>
         {topNav ? <TopNavbar items={items} /> : <TopBar />}
-        <main className="mx-auto max-w-6xl px-4 pb-28 pt-5 sm:px-6 lg:pb-10">
+        <main className={clsx('mx-auto px-4 pb-28 pt-5 sm:px-6 lg:pb-10', PAGE_WIDTH)}>
           {/* The menu stays put while a page loads. */}
           <Suspense fallback={<PageLoader />}>
             <Outlet />
@@ -46,13 +70,13 @@ export function Layout() {
   );
 }
 
-/** Executives on desktop: a light bar — menu words, one "Ask anything" pill, bell and avatar. */
+/** Executives and managers on desktop: a light bar — menu words, one "Ask anything" pill, bell and avatar. */
 function TopNavbar({ items }: { items: NavItem[] }) {
   const assistant = useAssistant();
   return (
     <header className="sticky top-0 z-30 bg-slate-50/80 backdrop-blur">
       {/* Desktop: logo left, menu centred, actions right. */}
-      <div className="mx-auto hidden h-16 max-w-6xl grid-cols-[1fr_auto_1fr] items-center gap-4 px-6 lg:grid">
+      <div className={clsx('mx-auto hidden h-16 grid-cols-[1fr_auto_1fr] items-center gap-4 px-6 lg:grid', PAGE_WIDTH)}>
         <div className="justify-self-start">
           <Brand />
         </div>
@@ -105,11 +129,11 @@ function TopNavbar({ items }: { items: NavItem[] }) {
   );
 }
 
-/** Managers and admins: the sticky bar above the page, next to the sidebar. */
+/** Admins: the sticky bar above the page, next to the sidebar. */
 function TopBar() {
   return (
     <header className="sticky top-0 z-20 border-b border-slate-200/70 bg-slate-50/85 backdrop-blur">
-      <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2.5 sm:px-6">
+      <div className={clsx('mx-auto flex items-center gap-3 px-4 py-2.5 sm:px-6', PAGE_WIDTH)}>
         <img src="/favicon.svg" className="h-7 w-7 lg:hidden" alt="" />
         <AskBox />
         <Reminders />
@@ -119,16 +143,47 @@ function TopBar() {
   );
 }
 
-function Sidebar({ items }: { items: NavItem[] }) {
+/** Shown beside a folded sidebar's icon on hover or keyboard focus; it is also the link's name for screen readers. */
+function RailTip({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 -translate-y-1/2 whitespace-nowrap rounded-lg bg-slate-900 px-2 py-1 text-xs font-medium text-white opacity-0 shadow-pop transition group-hover:opacity-100 group-focus-visible:opacity-100">
+      {children}
+    </span>
+  );
+}
+
+function Sidebar({ items, collapsed, onToggle }: { items: NavItem[]; collapsed: boolean; onToggle: () => void }) {
   const { user, ai, signOut } = useAuth();
+  const assistant = useAssistant();
   const navigate = useNavigate();
   if (!user) return null;
+  const toggle = (
+    <button
+      onClick={onToggle}
+      aria-label={collapsed ? 'Expand menu' : 'Collapse menu'}
+      aria-expanded={!collapsed}
+      title={collapsed ? 'Expand menu' : 'Collapse menu'}
+      className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+    >
+      {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+    </button>
+  );
   return (
-    <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-slate-200 bg-white lg:flex">
-      <div className="px-5 py-5">
-        <Brand withTagline />
-      </div>
-      <nav className="flex-1 space-y-0.5 px-3" aria-label="Main">
+    <aside className={clsx('fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-slate-200 bg-white transition-[width] lg:flex', collapsed ? 'w-16' : 'w-60')}>
+      {collapsed ? (
+        <div className="flex flex-col items-center gap-2 py-4">
+          <NavLink to="/" aria-label="EstateOS, Today">
+            <img src="/favicon.svg" className="h-8 w-8" alt="" />
+          </NavLink>
+          {toggle}
+        </div>
+      ) : (
+        <div className="flex items-center justify-between gap-2 py-5 pl-5 pr-3">
+          <Brand withTagline />
+          {toggle}
+        </div>
+      )}
+      <nav className={clsx('flex-1 space-y-0.5', collapsed ? 'px-2' : 'px-3')} aria-label="Main">
         {items.map((n) => (
           <NavLink
             key={n.to}
@@ -136,30 +191,44 @@ function Sidebar({ items }: { items: NavItem[] }) {
             end={n.to === '/'}
             className={({ isActive }) =>
               clsx(
-                'flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition',
+                'group relative flex items-center gap-3 rounded-xl py-2 text-sm font-medium transition',
+                collapsed ? 'justify-center px-0' : 'px-3',
                 n.accent ? (isActive ? 'bg-gradient-to-r from-ai-50 to-brand-50 text-ai-700' : 'text-ai-700 hover:bg-ai-50') : isActive ? 'bg-brand-50 text-brand-800' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900',
               )
             }
           >
             {n.icon}
-            {n.label}
+            {collapsed ? <RailTip>{n.label}</RailTip> : n.label}
           </NavLink>
         ))}
       </nav>
-      <div className="m-3 rounded-2xl bg-gradient-to-br from-ai-50 to-brand-50 p-3">
-        <p className="flex items-center gap-1.5 text-xs font-semibold text-ai-700">
-          <Sparkles className="h-3.5 w-3.5" /> Assistant {ai?.mode === 'offline' && <span className="font-normal text-slate-500">(offline)</span>}
-        </p>
-        <p className="mt-1 text-xs text-slate-600">Ask about leads, properties or your day. Press Ctrl/⌘ K.</p>
-      </div>
-      <div className="relative flex items-center gap-2 border-t border-slate-100 px-4 py-3">
-        <Avatar name={user.name} />
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium text-slate-800">{user.name}</p>
-          <p className="text-xs text-slate-400">{ROLE_LABEL[user.role]}</p>
+      {collapsed ? (
+        <div className="flex justify-center py-2">
+          <button onClick={() => assistant.setOpen(true)} className="group relative rounded-xl bg-gradient-to-br from-ai-50 to-brand-50 p-2.5 text-ai-700 transition hover:from-ai-100 hover:to-brand-100">
+            <Sparkles className="h-4 w-4" />
+            <RailTip>Assistant{ai?.mode === 'offline' ? ' (offline)' : ''}</RailTip>
+          </button>
         </div>
-        <SidebarSwitch />
-        <button onClick={() => signOut().then(() => navigate('/login'))} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700" title="Sign out">
+      ) : (
+        <div className="m-3 rounded-2xl bg-gradient-to-br from-ai-50 to-brand-50 p-3">
+          <p className="flex items-center gap-1.5 text-xs font-semibold text-ai-700">
+            <Sparkles className="h-3.5 w-3.5" /> Assistant {ai?.mode === 'offline' && <span className="font-normal text-slate-500">(offline)</span>}
+          </p>
+          <p className="mt-1 text-xs text-slate-600">Ask about leads, properties or your day. Press Ctrl/⌘ K.</p>
+        </div>
+      )}
+      <div className={clsx('relative flex border-t border-slate-100', collapsed ? 'flex-col items-center gap-1 py-3' : 'items-center gap-2 px-4 py-3')}>
+        <span title={collapsed ? `${user.name} · ${ROLE_LABEL[user.role]}` : undefined}>
+          <Avatar name={user.name} />
+        </span>
+        {!collapsed && (
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-medium text-slate-800">{user.name}</p>
+            <p className="text-xs text-slate-400">{ROLE_LABEL[user.role]}</p>
+          </div>
+        )}
+        <SidebarSwitch wide={collapsed} />
+        <button onClick={() => signOut().then(() => navigate('/login'))} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700" title="Sign out" aria-label="Sign out">
           <LogOut className="h-4 w-4" />
         </button>
       </div>
@@ -173,7 +242,7 @@ function Brand({ withTagline }: { withTagline?: boolean }) {
       <img src="/favicon.svg" className={withTagline ? 'h-8 w-8' : 'h-7 w-7'} alt="" />
       <span className={clsx(!withTagline && 'hidden sm:block')}>
         <span className="block text-sm font-bold tracking-tight text-slate-900">EstateOS</span>
-        {withTagline && <span className="block text-[11px] text-slate-400">Sales & inventory</span>}
+        {withTagline && <span className="block text-[0.7333rem] text-slate-400">Sales & inventory</span>}
       </span>
     </NavLink>
   );
@@ -200,7 +269,7 @@ function AskBox({ short }: { short?: boolean }) {
         placeholder={short ? 'Ask or search…' : 'Ask or search — "2 BHK under 70 L in Porur", "leads without follow-ups"'}
         className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-slate-400"
       />
-      {!short && <kbd className="hidden rounded-md border border-slate-200 px-1.5 text-[10px] text-slate-400 sm:block">Ctrl K</kbd>}
+      {!short && <kbd className="hidden rounded-md border border-slate-200 px-1.5 text-[0.6667rem] text-slate-400 sm:block">Ctrl K</kbd>}
     </form>
   );
 }
@@ -249,7 +318,7 @@ function UserMenu() {
               <p className="text-xs text-slate-400">{ROLE_LABEL[user.role]}</p>
             </div>
           </div>
-          {ai?.mode === 'offline' && <p className="mx-2 mb-1 rounded-lg bg-amber-50 px-2 py-1 text-[11px] text-amber-800">Assistant is in offline mode</p>}
+          {ai?.mode === 'offline' && <p className="mx-2 mb-1 rounded-lg bg-amber-50 px-2 py-1 text-[0.7333rem] text-amber-800">Assistant is in offline mode</p>}
           {!!switchable.data?.length && (
             <div className="my-1 border-y border-slate-100 py-1">
               <p className="flex items-center gap-1.5 px-2 py-1 text-xs font-medium text-slate-500">
@@ -278,19 +347,19 @@ function BottomBar({ items }: { items: NavItem[] }) {
       {items
         .filter((n) => n.mobile)
         .map((n) => (
-          <NavLink key={n.to} to={n.to} end={n.to === '/'} className={({ isActive }) => clsx('flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] font-medium', isActive ? 'text-brand-700' : 'text-slate-500')}>
+          <NavLink key={n.to} to={n.to} end={n.to === '/'} className={({ isActive }) => clsx('flex flex-1 flex-col items-center gap-0.5 py-2 text-[0.7333rem] font-medium', isActive ? 'text-brand-700' : 'text-slate-500')}>
             {n.icon}
             {n.label}
           </NavLink>
         ))}
       {!!switchable.data?.length && (
-        <button onClick={() => setSwitching(true)} className="flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] font-medium text-slate-500">
-          <ArrowLeftRight className="h-[18px] w-[18px]" />
+        <button onClick={() => setSwitching(true)} className="flex flex-1 flex-col items-center gap-0.5 py-2 text-[0.7333rem] font-medium text-slate-500">
+          <ArrowLeftRight className="h-[1.2rem] w-[1.2rem]" />
           Role
         </button>
       )}
-      <button onClick={() => signOut().then(() => navigate('/login'))} className="flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] font-medium text-slate-500">
-        <LogOut className="h-[18px] w-[18px]" />
+      <button onClick={() => signOut().then(() => navigate('/login'))} className="flex flex-1 flex-col items-center gap-0.5 py-2 text-[0.7333rem] font-medium text-slate-500">
+        <LogOut className="h-[1.2rem] w-[1.2rem]" />
         Sign out
       </button>
       <Modal open={switching} onClose={() => setSwitching(false)} title="Switch role">
@@ -312,8 +381,8 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
   );
 }
 
-/** Sidebar: a switch button beside sign-out; its list opens above the profile row. Demo accounts only. */
-function SidebarSwitch() {
+/** Sidebar: a switch button beside sign-out; its list opens above the profile row (menu width when the sidebar is folded). Demo accounts only. */
+function SidebarSwitch({ wide }: { wide?: boolean }) {
   const switchable = useSwitchOptions();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -336,7 +405,7 @@ function SidebarSwitch() {
         <span className="sr-only">Switch role</span>
       </button>
       {open && (
-        <div role="dialog" aria-label="Switch role" className="absolute bottom-full left-3 right-3 z-40 mb-2 max-h-[70vh] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-pop">
+        <div role="dialog" aria-label="Switch role" className={clsx('absolute bottom-full z-40 mb-2 max-h-[70vh] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-pop', wide ? 'left-2 w-60' : 'left-3 right-3')}>
           <p className="flex items-center gap-1.5 px-2 py-1 text-xs font-medium text-slate-500">
             <ArrowLeftRight className="h-3.5 w-3.5" /> Switch role
           </p>

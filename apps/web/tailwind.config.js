@@ -2,6 +2,8 @@
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
+    // xl and 2xl sit 10% lower than Tailwind's 1280 / 1536: the desktop base font is 10% smaller, so the same layouts fit sooner.
+    screens: { sm: '640px', md: '768px', lg: '1024px', xl: '1152px', '2xl': '1382px' },
     extend: {
       fontFamily: { sans: ['Inter', 'system-ui', 'Segoe UI', 'Roboto', 'sans-serif'] },
       colors: {

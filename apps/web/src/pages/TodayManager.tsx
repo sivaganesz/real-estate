@@ -2,13 +2,15 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import clsx from 'clsx';
-import { UserPlus, Users } from 'lucide-react';
+import { UserPlus } from 'lucide-react';
 import { ACTIVITY_LABEL, STAGE_META, formatINR, formatTime, relativeDay } from '@estate/shared';
 import { api } from '../lib/api';
 import type { Lead } from '../lib/leads';
 import type { AgendaItem } from '../features/activities';
 import { NewLead } from '../components/NewLead';
 import { ApprovalsTile, AskButton, DayHeadline, FunnelTile, MoneyStats, ProjectsTile, TeamTile, Tile, TileHead, needsHand, useDealSummary, useTeam, useWaiting } from '../components/Bento';
+import { LatestBookings } from '../components/WorkBits';
+import { TeamVisits, UnassignedQueue, useUnassignedQueue } from '../components/TeamToday';
 import { useAssistantPage } from '../ai/assistant';
 
 type Day = {
@@ -25,6 +27,8 @@ type Day = {
  */
 export function TodayManager() {
   const [adding, setAdding] = useState(false);
+  // The owner queue (left column) only shows when a lead is waiting; Best sources (right) fills the height it adds.
+  const queued = !!useUnassignedQueue().data?.items.length;
   useAssistantPage({
     page: 'Today',
     suggestions: ['Which leads require immediate attention?', 'Which sales executives have overdue follow-ups?', 'Where are deals getting stuck?', 'Which projects have low inventory movement?'],
@@ -36,10 +40,6 @@ export function TodayManager() {
   });
   const team = useTeam();
   const waiting = useWaiting();
-  const unassigned = useQuery({
-    queryKey: ['leads', 'unassigned-count'],
-    queryFn: () => api.get<{ total: number }>('/leads?ownerId=none&open=true&limit=1'),
-  });
 
   const help = team.data ? needsHand(team.data.team, team.data.overdue) : [];
   const decisions = (waiting.data?.approvals.length ?? 0) + (waiting.data?.bookings.length ?? 0);
@@ -60,16 +60,23 @@ export function TodayManager() {
         }
       />
 
-      <div className="grid gap-4 lg:grid-cols-12">
-        <TeamPulse d={day.data} help={help} unassigned={unassigned.data?.total ?? 0} className="lg:col-span-5" />
-        <ApprovalsTile className="lg:col-span-4" />
-        <MoneyTile className="lg:col-span-3" />
-
-        <Attention d={day.data} className="lg:col-span-7" />
-        <FunnelTile className="lg:col-span-5" />
-
-        <TeamTile className="lg:col-span-7" />
-        <ProjectsTile className="lg:col-span-5" />
+      {/* Wide screens: two columns that stack their tiles, so a short tile never stretches to match its neighbour;
+          the last tile in each column takes up any leftover height so both columns end together.
+          Phones: one list (the column wrappers are `contents`), ordered by the order-* classes. */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <div className="contents lg:col-span-7 lg:flex lg:flex-col lg:gap-4">
+          <UnassignedQueue className="order-first lg:order-none" />
+          <TeamVisits items={[...(day.data?.overdue ?? []), ...(day.data?.today ?? [])]} loading={day.isLoading} className="order-first lg:order-none" />
+          <Attention d={day.data} className="order-1 lg:order-none" />
+          <TeamTile className="order-1 lg:order-none" />
+          <ProjectsTile className="order-3 lg:order-none lg:flex-1" />
+        </div>
+        <div className="contents lg:col-span-5 lg:flex lg:flex-col lg:gap-4">
+          <TeamPulse d={day.data} help={help} />
+          <ApprovalsTile className="order-first lg:order-none" />
+          <MoneyTile />
+          <FunnelTile showSources={queued} className="order-2 lg:order-none lg:flex-1" />
+        </div>
       </div>
       <NewLead open={adding} onClose={() => setAdding(false)} />
     </div>
@@ -77,14 +84,14 @@ export function TodayManager() {
 }
 
 /** The team's day in one tile: follow-ups done vs planned, and who to check on first. */
-function TeamPulse({ d, help, unassigned, className }: { d?: Day; help: ReturnType<typeof needsHand>; unassigned: number; className?: string }) {
+function TeamPulse({ d, help, className }: { d?: Day; help: ReturnType<typeof needsHand>; className?: string }) {
   const planned = (d?.today.length ?? 0) + (d?.overdue.length ?? 0);
   const done = d?.doneToday ?? 0;
   const total = Math.max(1, planned + done);
   return (
     <section className={clsx('relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-900 to-brand-700 p-6 text-white', className)}>
       <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/5" />
-      <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-white/50">Team follow-ups today</p>
+      <p className="text-[0.7333rem] font-semibold uppercase tracking-[0.08em] text-white/50">Team follow-ups today</p>
       <div className="mt-2 flex items-end gap-3">
         <span className="text-6xl font-semibold tracking-tight">{done}</span>
         <span className="pb-2 text-lg text-white/60">of {planned + done} done</span>
@@ -109,15 +116,6 @@ function TeamPulse({ d, help, unassigned, className }: { d?: Day; help: ReturnTy
           </Link>
         ))}
         {!help.length && d && <p className="rounded-2xl bg-white/10 p-3 text-sm text-white/80">Nobody is behind. A good day to coach on the funnel's weakest step.</p>}
-        {unassigned > 0 && (
-          <Link to="/leads?owner=none" className="flex items-center gap-3 rounded-2xl bg-lime-300 p-3 text-brand-900 transition hover:bg-lime-200">
-            <Users className="h-5 w-5 shrink-0" />
-            <span className="flex-1 text-sm font-medium">
-              {unassigned} new lead{unassigned === 1 ? '' : 's'} waiting for an owner
-            </span>
-            <span className="text-xs font-semibold">Assign →</span>
-          </Link>
-        )}
       </div>
     </section>
   );
@@ -133,6 +131,7 @@ function MoneyTile({ className }: { className?: string }) {
       <div className="mt-5 border-t border-slate-100 pt-4">
         <MoneyStats />
       </div>
+      <LatestBookings limit={3} className="mt-5 border-t border-slate-100 pt-4" />
     </Tile>
   );
 }
@@ -148,7 +147,7 @@ function Attention({ d, className }: { d?: Day; className?: string }) {
         label="Slipping"
         right={
           d && (
-            <span className="text-[11px] text-white/50">
+            <span className="text-[0.7333rem] text-white/50">
               {d.overdue.length} overdue · {d.noNextStep.length} no plan
             </span>
           )
@@ -168,9 +167,9 @@ function Attention({ d, className }: { d?: Day; className?: string }) {
                   a.title
                 )}
               </p>
-              <p className="truncate text-[11px] text-white/50">{a.owner?.name ?? 'Unassigned'}</p>
+              <p className="truncate text-[0.7333rem] text-white/50">{a.owner?.name ?? 'Unassigned'}</p>
             </div>
-            <span className="shrink-0 text-[11px] font-medium text-rose-300">{relativeDay(a.scheduledAt)}</span>
+            <span className="shrink-0 text-[0.7333rem] font-medium text-rose-300">{relativeDay(a.scheduledAt)}</span>
           </li>
         ))}
         {gaps.map((l) => (
@@ -180,7 +179,7 @@ function Attention({ d, className }: { d?: Day; className?: string }) {
               <Link to={`/leads/${l.id}`} className="block truncate text-sm font-medium hover:underline">
                 {l.name}
               </Link>
-              <p className="truncate text-[11px] text-white/50">
+              <p className="truncate text-[0.7333rem] text-white/50">
                 No next step · {STAGE_META[l.stage].label}
                 {l.ownerName ? ` · ${l.ownerName}` : ''}
               </p>
@@ -190,7 +189,7 @@ function Attention({ d, className }: { d?: Day; className?: string }) {
         {d && !overdue.length && !gaps.length && <li className="py-6 text-center text-sm text-white/50">Nothing slipping. Every customer has a plan.</li>}
       </ul>
       {d && d.today.length > 0 && (
-        <p className="mt-4 border-t border-white/10 pt-3 text-[11px] text-white/50">
+        <p className="mt-4 border-t border-white/10 pt-3 text-[0.7333rem] text-white/50">
           Next on the team calendar: {ACTIVITY_LABEL[d.today[0].type].toLowerCase()} with {d.today[0].lead?.name ?? '—'} at {formatTime(d.today[0].scheduledAt)}
           {d.today[0].owner ? ` (${d.today[0].owner.name.split(' ')[0]})` : ''}.
         </p>

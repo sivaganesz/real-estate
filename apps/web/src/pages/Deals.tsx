@@ -36,7 +36,7 @@ export function Deals() {
   const openId = params.get('open');
   const [tab, setTab] = useState<Tab>('all');
   const [picked, setPicked] = useState<string | null>(null);
-  const wide = useMedia('(min-width: 1280px)');
+  const wide = useMedia('(min-width: 1152px)');
   useAssistantPage({ page: 'Deals', suggestions: ['What approvals are waiting for me?', 'Which payments are due this month?', 'Which deals have not moved in a week?'] });
 
   const list = useQuery({ queryKey: ['deals', 'all'], queryFn: () => api.get<{ items: Deal[] }>('/deals') });
@@ -103,7 +103,7 @@ export function Deals() {
             {actions.map((a) => (
               <li key={a.key}>
                 <button onClick={() => open(a.id)} className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-xl px-2 py-2.5 text-left transition hover:bg-slate-50">
-                  <span className={clsx('w-32 shrink-0 rounded-full px-2 py-0.5 text-center text-[11px] font-semibold', a.tone)}>{a.tag}</span>
+                  <span className={clsx('w-32 shrink-0 rounded-full px-2 py-0.5 text-center text-[0.7333rem] font-semibold', a.tone)}>{a.tag}</span>
                   <span className="min-w-0 flex-1 truncate text-sm">
                     <b className="font-medium text-slate-900">{a.who}</b> <span className="text-slate-500">· {a.what}</span>
                   </span>
@@ -116,7 +116,7 @@ export function Deals() {
         </section>
       )}
 
-      <div className="mt-4 grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="mt-4 grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_24rem]">
         <section className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-card">
           <div className="-mb-px flex gap-1 overflow-x-auto border-b border-slate-100 px-3" role="tablist" aria-label="Deal steps">
             {tabs.map((t) => {
@@ -130,7 +130,7 @@ export function Deals() {
                   title={typeof t.key === 'number' ? DEAL_STEPS[t.key].explain : undefined}
                   className={clsx('-mb-px flex shrink-0 items-center gap-1.5 border-b-2 px-2.5 py-3 text-sm font-medium transition', tab === t.key ? 'border-brand-600 text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-800')}
                 >
-                  {typeof t.key === 'number' && <span className={clsx('flex h-4 w-4 items-center justify-center rounded-full text-[10px]', tab === t.key ? 'bg-brand-700 text-white' : 'bg-slate-100 text-slate-500')}>{t.key + 1}</span>}
+                  {typeof t.key === 'number' && <span className={clsx('flex h-4 w-4 items-center justify-center rounded-full text-[0.6667rem]', tab === t.key ? 'bg-brand-700 text-white' : 'bg-slate-100 text-slate-500')}>{t.key + 1}</span>}
                   {t.label}
                   {n != null && <span className={clsx('rounded-full px-1.5 text-xs', tab === t.key ? 'bg-brand-50 text-brand-700' : 'bg-slate-100 text-slate-500')}>{n}</span>}
                 </button>
@@ -191,11 +191,11 @@ function DealRow({ d, showOwner, selected, onClick }: { d: Deal; showOwner: bool
   const price = d.agreedPrice ?? d.currentPrice;
   const off = d.listPrice ? Math.round(((d.listPrice - price) / d.listPrice) * 1000) / 10 : 0;
   return (
-    <button onClick={onClick} aria-current={selected || undefined} className={clsx('flex w-full items-center gap-3 border-l-[3px] py-3 pl-[13px] pr-4 text-left transition', selected ? 'border-brand-600 bg-brand-50/50' : 'border-transparent hover:bg-slate-50', d.status === 'cancelled' && 'opacity-60')}>
+    <button onClick={onClick} aria-current={selected || undefined} className={clsx('flex w-full items-center gap-3 border-l-[3px] py-3 pl-[calc(1rem-3px)] pr-4 text-left transition', selected ? 'border-brand-600 bg-brand-50/50' : 'border-transparent hover:bg-slate-50', d.status === 'cancelled' && 'opacity-60')}>
       {d.property && <PropertyCover property={{ type: d.property.type as never, media: d.property.media, title: d.property.title }} className="h-11 w-12 shrink-0 rounded-xl" iconSize="h-4 w-4" />}
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-semibold text-slate-900">
-          {d.lead?.name} <span className="font-mono text-[11px] font-normal text-slate-400">{d.code}</span>
+          {d.lead?.name} <span className="font-mono text-[0.7333rem] font-normal text-slate-400">{d.code}</span>
         </span>
         <span className="block truncate text-xs text-slate-500">
           {d.property?.title}
@@ -205,13 +205,13 @@ function DealRow({ d, showOwner, selected, onClick }: { d: Deal; showOwner: bool
       {/* The step bar, and the current step in words (all five names don't fit a row). */}
       <span className="hidden w-36 shrink-0 md:block">
         <StepTrack d={d} />
-        <span className={clsx('mt-1 block truncate text-[11px]', d.status === 'cancelled' ? 'text-slate-400' : 'font-medium text-slate-600')}>
+        <span className={clsx('mt-1 block truncate text-[0.7333rem]', d.status === 'cancelled' ? 'text-slate-400' : 'font-medium text-slate-600')}>
           {dealStep(d) < 0 ? 'Dropped' : `${dealStep(d) + 1} · ${DEAL_STEPS[dealStep(d)].label}`}
         </span>
       </span>
       <span className="w-24 shrink-0 text-right">
         <span className="block text-sm font-semibold tabular-nums text-slate-900">{formatINR(price)}</span>
-        <span className="block text-[11px] text-slate-400">{off > 0 ? `${off}% below list` : 'at list price'}</span>
+        <span className="block text-[0.7333rem] text-slate-400">{off > 0 ? `${off}% below list` : 'at list price'}</span>
       </span>
     </button>
   );
@@ -243,7 +243,7 @@ function DealPreview({ d, onOpen }: { d: Deal; onOpen: () => void }) {
       </div>
 
       <div className="border-t border-slate-100 px-5 py-4">
-        <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">{d.agreedPrice ? 'Agreed price' : 'On the table'}</p>
+        <p className="mb-1 text-[0.7333rem] font-semibold uppercase tracking-[0.08em] text-slate-400">{d.agreedPrice ? 'Agreed price' : 'On the table'}</p>
         <p className="flex items-baseline gap-2">
           <span className="text-2xl font-semibold tracking-tight tabular-nums text-slate-900">{formatINR(price)}</span>
           <span className="text-xs text-slate-500">{off > 0 ? `${off}% below ${formatINR(d.listPrice)}` : `list ${formatINR(d.listPrice)}`}</span>
@@ -253,7 +253,7 @@ function DealPreview({ d, onOpen }: { d: Deal; onOpen: () => void }) {
 
       {(d.status === 'booked' || d.status === 'registered') && (
         <div className="border-t border-slate-100 px-5 py-4">
-          <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">Payments</p>
+          <p className="mb-1.5 text-[0.7333rem] font-semibold uppercase tracking-[0.08em] text-slate-400">Payments</p>
           <div className="flex h-2 overflow-hidden rounded-full bg-slate-100" role="img" aria-label={`${formatINR(d.paid)} paid of ${formatINR(d.paid + d.due)}`}>
             <span className="h-full bg-emerald-500" style={/* scan-ok: share paid */ { width: `${paidShare}%` }} />
           </div>
@@ -272,7 +272,7 @@ function DealPreview({ d, onOpen }: { d: Deal; onOpen: () => void }) {
       )}
 
       <div className="border-t border-slate-100 px-5 py-4">
-        <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">Next step</p>
+        <p className="mb-1.5 text-[0.7333rem] font-semibold uppercase tracking-[0.08em] text-slate-400">Next step</p>
         <NextStepNote d={d} className="rounded-xl bg-slate-50 px-3 py-2 text-sm" />
       </div>
 
