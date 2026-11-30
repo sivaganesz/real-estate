@@ -28,7 +28,10 @@ import {
 
 export type EditorStep = 0 | 1 | 2
 
-export function useLeadEditor({ lead, onSaved }: { lead?: Lead; onSaved?: (id: ID) => void }) {
+/** What "Open as page" carries from the sheet to /leads/new, so nothing typed is lost. */
+export type LeadEditorCarry = { draft: LeadDraft; step: EditorStep }
+
+export function useLeadEditor({ lead, onSaved, initial }: { lead?: Lead; onSaved?: (id: ID) => void; initial?: LeadEditorCarry }) {
   const { t } = useTranslation(['leads', 'catalogue', 'common'])
   const db = useWholeDb()
   const user = useCurrentUser()
@@ -36,12 +39,12 @@ export function useLeadEditor({ lead, onSaved }: { lead?: Lead; onSaved?: (id: I
   const { scope } = usePermission()
   const canAssign = !lead && scope('lead.assign') !== false
   const autoOn = db.settings.assignment.autoAssign
-  const [draft, setDraft] = useState<LeadDraft>(() => (lead ? draftFromLead(lead) : emptyDraft(canAssign ? (autoOn ? 'auto' : 'unassigned') : user.id)))
+  const [draft, setDraft] = useState<LeadDraft>(() => (lead ? draftFromLead(lead) : initial?.draft ?? emptyDraft(canAssign ? (autoOn ? 'auto' : 'unassigned') : user.id)))
   const ai = useAIFields(lead?.fieldMeta ? Object.fromEntries(Object.entries(lead.fieldMeta).filter(([, m]) => m.origin === 'ai')) : {})
   const [answered, setAnswered] = useState<Set<string>>(new Set())
-  const [step, setStep] = useState<EditorStep>(0)
+  const [step, setStep] = useState<EditorStep>(initial?.step ?? 0)
   const [tried, setTried] = useState(false)
-  const [dirty, setDirty] = useState(false)
+  const [dirty, setDirty] = useState(!!initial)
   const [dupAck, setDupAck] = useState(false)
   const [saving, setSaving] = useState(false)
 

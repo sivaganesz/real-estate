@@ -45,7 +45,7 @@ function SheetBody({ onClose, onCancel, onDirty }: { onClose: () => void; onCanc
   return (
     <>
       <div className="-mt-2 flex justify-end">
-        <Button variant="ghost" size="xs" onClick={() => { onClose(); navigate(paths.newLead()) }}>
+        <Button variant="ghost" size="xs" data-testid="lead-open-page" onClick={() => { onClose(); navigate(paths.newLead(), { state: { leadCarry: { draft: ed.draft, step: ed.step } } }) }}>
           <Maximize2 />{t('add.fullPage')}
         </Button>
       </div>

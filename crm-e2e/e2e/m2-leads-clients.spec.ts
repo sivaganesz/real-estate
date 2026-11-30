@@ -115,11 +115,17 @@ test('lead page: score explanation, qualification chips, Hinglish message to wa.
   await (await popup).close()
   await expect.poll(async () => (await readDb(page)).activities.length).toBe(before + 1)
 
-  // edit with AI
+  // edit with AI lives on the lead's Edit page: it fills the form, Save keeps it
+  await page.goto('/leads/LEAD-1004/edit')
   const edit = page.getByTestId('edit-with-ai')
   await edit.getByTestId('aiedit-text').fill('change budget to 1.5 Cr and add Hebbal')
   await edit.getByTestId('aiedit-read').click()
   await edit.getByTestId('aiedit-apply').click()
+  // the demo data has another lead with this phone: the Edit form asks to confirm before saving
+  const sameAnyway = page.getByRole('checkbox', { name: /different person/ })
+  if (await sameAnyway.isVisible()) await sameAnyway.check()
+  await page.getByTestId('lead-save').click()
+  await expect(page).toHaveURL(/\/leads\/LEAD-1004$/)
   await expect.poll(async () => (await lead(page, 'Mohammed Irfan'))!.requirement.budgetMax).toBe(15_000_000)
   expect((await lead(page, 'Mohammed Irfan'))!.requirement.localities).toContain('Hebbal')
 
