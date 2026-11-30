@@ -5,7 +5,7 @@ import { expect, test, type Page } from '@playwright/test';
 /** Opens a customer from the Leads list. Wide screens show them beside the list first. */
 async function openLead(page: Page, name: RegExp) {
   await page.getByRole('link', { name }).first().click();
-  const full = page.getByRole('link', { name: /Open full lead page/ });
+  const full = page.getByRole('link', { name: /full lead page/ });
   if (await full.isVisible().catch(() => false)) await full.click();
 }
 
@@ -50,6 +50,20 @@ test.describe('sales executive', () => {
     await page.getByRole('button', { name: /Send to Mohammed/ }).click();
     await expect(page.locator('textarea').last()).toHaveValue(/Hi Mohammed, as discussed, here are 2 options/);
     await expect(page.getByRole('button', { name: 'Open WhatsApp' })).toBeVisible();
+  });
+
+  test('notes what happened from the lead preview', async ({ page }) => {
+    await signIn(page, 'Sales executive');
+    await page.goto('/leads?q=Irfan');
+    await page.getByRole('link', { name: /Mohammed Irfan/ }).first().click();
+    const preview = page.getByRole('complementary', { name: 'Mohammed Irfan, preview' });
+    await expect(preview.getByText('Ready to buy')).toBeVisible();
+    await expect(preview.getByText('Best matches')).toBeVisible();
+    await preview.getByRole('textbox', { name: /What happened with Mohammed Irfan/ }).fill('Wants the brochure on WhatsApp tonight');
+    await page.keyboard.press('Enter');
+    await expect(page.getByText('Saved to Mohammed’s timeline')).toBeVisible();
+    await preview.getByRole('link', { name: /full lead page/ }).click();
+    await expect(page.getByText('Wants the brochure on WhatsApp tonight').first()).toBeVisible();
   });
 
   test('books a meeting from the calendar', async ({ page }) => {

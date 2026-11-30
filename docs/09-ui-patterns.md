@@ -25,7 +25,7 @@ Most pages follow the same three layers:
 
 | Screen | File | Notes |
 |---|---|---|
-| Leads list | `pages/Leads.tsx` | Tiles, tabs, rows grouped by due date, preview panel |
+| Leads list | `pages/Leads.tsx` | Tiles, tabs, rows grouped by due date, preview panel (name and Open, Call / WhatsApp / Done, next step with a suggested property they haven’t seen, four fact boxes, best matches, a “What happened?” box that saves a note to the timeline) |
 | Pipeline | `features/pipeline.tsx` | Outcomes row (status 2 × 2, Booked, Lost), flow band, columns |
 | Lead page | `pages/LeadDetail.tsx` | Two columns; most parts come from slots |
 | Deals | `pages/Deals.tsx` | Tiles, *Needs your action*, step tabs, preview panel |
