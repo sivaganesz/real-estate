@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import clsx from 'clsx';
-import { ArrowRight, CalendarDays, Check, ChevronLeft, ChevronRight, Flame, MessageCircle, Phone, Send, Sparkles, UserPlus } from 'lucide-react';
-import { ACTIVITY_LABEL, DEAL_STATUS_LABEL, OPEN_STAGES, STAGE_META, formatINR, formatTime, relativeDay, type Stage } from '@estate/shared';
+import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Flame, MessageCircle, Phone, Send, Sparkles, UserPlus } from 'lucide-react';
+import { ACTIVITY_LABEL, DEAL_STATUS_LABEL, OPEN_STAGES, STAGE_META, dayHeadline, formatINR, formatTime, rankPriorities, relativeDay, type Stage } from '@estate/shared';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { waLink, type Lead } from '../lib/leads';
@@ -14,7 +14,9 @@ import { DayHeadline, Tile, TileHead } from '../components/Bento';
 import { PropertyCover } from '../components/PropertyCard';
 import { NewLead } from '../components/NewLead';
 import { DealDrawer } from '../components/DealDrawer';
-import { CompleteDialog, type AgendaItem } from '../features/activities';
+import type { AgendaItem } from '../features/activities';
+import { Priorities, type PriorityRow } from '../components/Priorities';
+import { RecordOutcomeButton } from '../components/WorkBits';
 import { Reasons, ShareDialog } from '../features/matching';
 import { useAssistant, useAssistantPage } from '../ai/assistant';
 
@@ -39,21 +41,12 @@ export function TodayExec() {
 
   const d = day.data;
   const today = d?.today ?? [];
-  // "1 call and 1 meeting today."
-  const n = (types: string[]) => today.filter((a) => types.includes(a.type)).length;
-  const words: [number, string][] = [
-    [n(['call', 'whatsapp', 'email']), 'call'],
-    [n(['site_visit']), 'site visit'],
-    [n(['meeting']), 'meeting'],
-    [n(['task', 'note']), 'task'],
-  ];
-  const parts = words.filter(([c]) => c).map(([c, w]) => `${c} ${w}${c > 1 ? 's' : ''}`);
-  const said = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0];
+  const priorities = d ? rankPriorities({ newLeads: d.newLeads, overdue: d.overdue, today: d.today, noNextStep: d.noNextStep }) : [];
 
   return (
     <div className="space-y-4">
       <DayHeadline
-        line={d ? (said ? `${said} today.` : 'A clear day — time to find new buyers.') : ''}
+        line={d ? dayHeadline(d, priorities[0]) : ''}
         actions={
           <>
           <Button className="rounded-full" icon={<UserPlus className="h-4 w-4" />} onClick={() => setAdding(true)}>
@@ -67,13 +60,13 @@ export function TodayExec() {
       />
 
       <div className="grid gap-4 lg:grid-cols-12">
-        <DayProgress d={d} name={user?.name.split(' ')[0] ?? ''} className="lg:col-span-5" />
-        <PipelineTile columns={board.data?.columns} className="lg:col-span-3" />
-        <Timeline items={today} className="lg:col-span-4" />
+        <DayProgress d={d} first={priorities[0]} name={user?.name.split(' ')[0] ?? ''} className="lg:col-span-5 lg:col-start-1 lg:row-start-1" />
+        <Priorities rows={priorities} loading={day.isLoading} className="lg:col-span-7 lg:col-start-6 lg:row-span-2 lg:row-start-1" />
+        <Timeline items={today} overdue={d?.overdue.length ?? 0} className="lg:col-span-5 lg:col-start-1 lg:row-start-2" />
 
+        <PipelineTile columns={board.data?.columns} className="lg:col-span-3" />
         <Spotlight columns={board.data?.columns} matches={matches.data?.items} className="lg:col-span-4" />
         <DealsTile deals={deals.data?.items} className="lg:col-span-5" />
-        <FollowUps d={d} className="lg:col-span-3" />
 
         <MatchOfTheDay matches={matches.data?.items} className="lg:col-span-12" />
       </div>
@@ -83,11 +76,24 @@ export function TodayExec() {
 }
 
 /** How the day is going: done vs planned, and the very next thing with a call button. */
-function DayProgress({ d, name, className }: { d?: Day; name: string; className?: string }) {
+function DayProgress({ d, first, name, className }: { d?: Day; first?: PriorityRow; name: string; className?: string }) {
   const planned = (d?.today.length ?? 0) + (d?.overdue.length ?? 0);
   const done = d?.doneToday ?? 0;
   const total = Math.max(1, planned + done);
-  const next = d?.overdue[0] ?? d?.today[0];
+  const a = first?.activity;
+  const phone = first?.lead.phone;
+  const line1 = !first
+    ? ''
+    : first.kind === 'new'
+      ? 'Start here · new lead'
+      : first.kind === 'outcome'
+        ? `${first.reason.text.split(':')[0]} · ${relativeDay(a!.scheduledAt).toLowerCase()}`
+        : first.kind === 'overdue'
+          ? `Overdue · was ${relativeDay(a!.scheduledAt).toLowerCase()}`
+          : first.kind === 'today'
+            ? `Next · ${formatTime(a!.scheduledAt)}`
+            : 'No next step planned';
+  const line3 = a ? a.title : first?.kind === 'new' ? 'Not called yet. Make the first call.' : first ? 'Plan the next step with this lead.' : '';
   return (
     <section className={clsx('relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-900 to-brand-700 p-6 text-white', className)}>
       <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/5" />
@@ -103,19 +109,20 @@ function DayProgress({ d, name, className }: { d?: Day; name: string; className?
         ))}
       </div>
       <div className="mt-6 rounded-2xl bg-white/10 p-4 backdrop-blur">
-        {next?.lead ? (
+        {first ? (
           <div className="flex items-center gap-3">
             <div className="min-w-0 flex-1">
-              <p className="text-xs text-white/60">{d?.overdue[0] ? `Overdue · was ${relativeDay(next.scheduledAt).toLowerCase()}` : `Next · ${formatTime(next.scheduledAt)}`}</p>
+              <p className="text-xs text-white/60">{line1}</p>
               <p className="truncate font-medium">
-                {ACTIVITY_LABEL[next.type]} with{' '}
-                <Link to={`/leads/${next.lead.id}`} className="underline decoration-white/30 underline-offset-2 hover:decoration-white">
-                  {next.lead.name}
+                {a ? `${ACTIVITY_LABEL[a.type]} with ` : ''}
+                <Link to={`/leads/${first.lead.id}`} className="underline decoration-white/30 underline-offset-2 hover:decoration-white">
+                  {first.lead.name}
                 </Link>
               </p>
-              <p className="truncate text-xs text-white/60">{next.title}</p>
+              <p className="truncate text-xs text-white/60">{line3}</p>
             </div>
-            <a href={`tel:${next.lead.phone}`} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-lime-300 text-brand-900 transition hover:bg-lime-200" aria-label={`Call ${next.lead.name}`}>
+            {first.kind === 'outcome' && a && <RecordOutcomeButton item={a} />}
+            <a href={`tel:${phone}`} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-lime-300 text-brand-900 transition hover:bg-lime-200" aria-label={`Call ${first.lead.name}`}>
               <Phone className="h-5 w-5" />
             </a>
           </div>
@@ -161,12 +168,12 @@ function PipelineTile({ columns, className }: { columns?: Column[]; className?: 
   );
 }
 
-function Timeline({ items, className }: { items: AgendaItem[]; className?: string }) {
+function Timeline({ items, overdue, className }: { items: AgendaItem[]; overdue: number; className?: string }) {
   return (
     <Tile className={className}>
       <TileHead label={`Today · ${new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}`} right={<Link to="/calendar" className="text-slate-400 hover:text-slate-700" aria-label="Calendar"><CalendarDays className="h-4 w-4" /></Link>} />
       {!items.length ? (
-        <p className="py-8 text-center text-sm text-slate-400">Nothing else booked today.</p>
+        <p className="py-8 text-center text-sm text-slate-400">{overdue ? `No more appointments today. ${overdue} overdue ${overdue === 1 ? 'item is' : 'items are'} in your priorities.` : 'Nothing booked today.'}</p>
       ) : (
         <ol className="relative space-y-4 before:absolute before:bottom-2 before:left-[59px] before:top-2 before:w-px before:bg-slate-100">
           {items.slice(0, 5).map((a) => (
@@ -334,66 +341,6 @@ function DealsTile({ deals, className }: { deals?: Deal[]; className?: string })
         </div>
       )}
       {open && <DealDrawer id={open} onClose={() => setOpen(null)} />}
-    </Tile>
-  );
-}
-
-/** Things owed to customers: overdue first, then today's calls, then anyone with no plan. */
-function FollowUps({ d, className }: { d?: Day; className?: string }) {
-  const [doing, setDoing] = useState<AgendaItem | null>(null);
-  const items = [...(d?.overdue ?? []), ...(d?.today ?? []).filter((a) => a.type !== 'site_visit')];
-  // New leads waiting for a first call come right after what's overdue or due.
-  const fresh = d?.newLeads ?? [];
-  const gaps = d?.noNextStep ?? [];
-  return (
-    // On wide screens the tile takes its row's height from its neighbours and the list scrolls.
-    <Tile dark className={clsx('flex flex-col lg:h-0 lg:min-h-full', className)}>
-      <TileHead dark label="Follow-ups" right={d && d.overdue.length > 0 && <span className="rounded-full bg-rose-500/20 px-2 py-0.5 text-[11px] font-medium text-rose-200">{d.overdue.length} overdue</span>} />
-      <ul className="-mr-2 max-h-80 min-h-0 flex-1 space-y-3 overflow-y-auto pb-6 pr-2 [scrollbar-color:rgba(255,255,255,0.2)_transparent] [scrollbar-width:thin] [mask-image:linear-gradient(to_bottom,black_88%,transparent)] lg:max-h-none">
-        {items.map((a) => {
-          const late = new Date(a.scheduledAt) < new Date();
-          return (
-            <li key={a.id} className="flex items-start gap-3">
-              <button onClick={() => setDoing(a)} className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-white/30 text-transparent transition hover:border-lime-300 hover:text-lime-300" aria-label={`Mark done: ${a.title}`}>
-                <Check className="h-3.5 w-3.5" />
-              </button>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium">{a.lead ? <Link to={`/leads/${a.lead.id}`} className="hover:underline">{ACTIVITY_LABEL[a.type]} {a.lead.name}</Link> : a.title}</p>
-                <p className="truncate text-[11px] text-white/50">{a.title}</p>
-              </div>
-              <span className={clsx('shrink-0 text-[11px]', late ? 'font-medium text-rose-300' : 'text-white/50')}>{late ? relativeDay(a.scheduledAt) : formatTime(a.scheduledAt)}</span>
-            </li>
-          );
-        })}
-        {fresh.map((l) => (
-          <li key={l.id} className="flex items-start gap-3">
-            <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-sky-400/20 text-[10px] font-bold text-sky-200">N</span>
-            <div className="min-w-0 flex-1">
-              <Link to={`/leads/${l.id}`} className="block truncate text-sm font-medium hover:underline">
-                {l.name}
-              </Link>
-              <p className="truncate text-[11px] text-white/50">New lead · first call</p>
-            </div>
-            <a href={`tel:${l.phone}`} className="shrink-0 text-[11px] font-medium text-lime-300 hover:underline">
-              Call
-            </a>
-          </li>
-        ))}
-        {gaps.map((l) => (
-          <li key={l.id} className="flex items-start gap-3">
-            <span className="mt-0.5 h-5 w-5 shrink-0 rounded-md border border-dashed border-white/20" />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium">{l.name}</p>
-              <p className="truncate text-[11px] text-white/50">No next step · {STAGE_META[l.stage].label}</p>
-            </div>
-            <Link to={`/leads/${l.id}`} className="shrink-0 text-[11px] font-medium text-lime-300 hover:underline">
-              Plan
-            </Link>
-          </li>
-        ))}
-        {!items.length && !gaps.length && <li className="py-6 text-center text-sm text-white/50">All caught up.</li>}
-      </ul>
-      {doing?.lead && <CompleteDialog id={doing.id} type={doing.type} title={doing.title} leadId={doing.lead.id} leadName={doing.lead.name} properties={doing.properties} onClose={() => setDoing(null)} />}
     </Tile>
   );
 }
