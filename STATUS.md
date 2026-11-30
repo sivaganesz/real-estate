@@ -30,7 +30,7 @@ Last updated: 2026-11-27 (with a Next up checklist)
 - Managers use the top navbar like executives; admin keeps the sidebar.
 - Executive Today: a ranked *Your priorities* list (new leads first, then visits and calls waiting for an outcome, overdue, today, no next step), each with a reason chip and Call / WhatsApp / Record outcome / Done. The headline counts today, new leads and overdue and says where to start.
 - *Record outcome* wherever a planned visit, call or meeting is over: Today, Calendar (*Waiting for outcome* tile and list) and the lead page (*Next step* card, site visits).
-- Manager Today: *Waiting for an owner* queue with *Assign to <fewest open leads>*, team visits and meetings with "No outcome yet", latest bookings. Admin Today: an unassigned-leads alert and latest bookings.
+- Manager Today: *Waiting for an owner* queue (shown only when a lead is waiting) with *Assign to <fewest open leads>*, team visits and meetings with "No outcome yet", latest bookings. Admin Today: an unassigned-leads alert and latest bookings.
 - Leads: owner on every row, an *Unassigned* tab (`?tab=unassigned`), quick Assign on rows and a Reassign button on the lead page.
 - Dragging a lead to Booked offers *Open the deal*; a good visit outcome offers *Move to Negotiation?* (the property gate still applies).
 - Rules in `packages/shared/src/today.ts` (tested in `apps/api/test/todayRules.test.ts`); shared pieces in `components/WorkBits.tsx`; a full demo journey in `e2e/journeys.spec.ts`.

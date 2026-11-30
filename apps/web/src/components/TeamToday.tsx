@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import clsx from 'clsx';
-import { CalendarCheck, CheckCircle2, MapPin, Shuffle, Users } from 'lucide-react';
+import { CalendarCheck, MapPin, Shuffle, Users } from 'lucide-react';
 import { LEAD_SOURCE_LABEL, formatTime, needsOutcome, notCalledReason, outcomeReason, waitText } from '@estate/shared';
 import { api } from '../lib/api';
 import type { Lead } from '../lib/leads';
@@ -107,38 +107,32 @@ export function UnassignedQueue({ className }: { className?: string }) {
   });
   const items = q.data?.items ?? [];
   const total = q.data?.total ?? 0;
+  // Shown only when a lead is waiting; an empty "all good" tile would just take the top spot on Today.
+  if (!items.length) return null;
   return (
     <Tile className={clsx('flex flex-col', className)}>
       <TileHead label="Waiting for an owner" right={total > 0 && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-inset ring-amber-600/20">{total} new</span>} />
-      {q.isLoading ? (
-        <div className="h-24 animate-pulse rounded-2xl bg-slate-100" />
-      ) : !items.length ? (
-        <p className="my-auto flex items-center gap-2.5 rounded-2xl bg-slate-50 px-4 py-4 text-sm text-slate-500">
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" /> Every new lead has an owner.
-        </p>
-      ) : (
-        <ul className="divide-y divide-slate-100">
-          {items.map((l) => {
-            const want = [...whatAndWhere(l), budgetText(l)].filter(Boolean).join(' · ');
-            const reason = l.createdAt ? notCalledReason(l.createdAt) : { text: 'Waiting', tone: 'amber' as const };
-            return (
-              <li key={l.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3 first:pt-0 last:pb-0">
-                <div className="min-w-0 flex-1 basis-52">
-                  <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <Link to={`/leads/${l.id}`} className="truncate text-sm font-medium text-slate-900 hover:text-brand-800 hover:underline">
-                      {l.name}
-                    </Link>
-                    <span className="text-[11px] text-slate-400">{LEAD_SOURCE_LABEL[l.source] ?? l.source}</span>
-                  </p>
-                  <p className="mt-0.5 truncate text-xs text-slate-500">{want || 'No requirement noted yet'}</p>
-                </div>
-                <ReasonChip reason={reason} />
-                <AssignControl variant="primary" lead={{ id: l.id, name: l.name, ownerId: null }} />
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      <ul className="divide-y divide-slate-100">
+        {items.map((l) => {
+          const want = [...whatAndWhere(l), budgetText(l)].filter(Boolean).join(' · ');
+          const reason = l.createdAt ? notCalledReason(l.createdAt) : { text: 'Waiting', tone: 'amber' as const };
+          return (
+            <li key={l.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3 first:pt-0 last:pb-0">
+              <div className="min-w-0 flex-1 basis-52">
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <Link to={`/leads/${l.id}`} className="truncate text-sm font-medium text-slate-900 hover:text-brand-800 hover:underline">
+                    {l.name}
+                  </Link>
+                  <span className="text-[11px] text-slate-400">{LEAD_SOURCE_LABEL[l.source] ?? l.source}</span>
+                </p>
+                <p className="mt-0.5 truncate text-xs text-slate-500">{want || 'No requirement noted yet'}</p>
+              </div>
+              <ReasonChip reason={reason} />
+              <AssignControl variant="primary" lead={{ id: l.id, name: l.name, ownerId: null }} />
+            </li>
+          );
+        })}
+      </ul>
       {total > 0 && (
         <div className="mt-auto flex flex-wrap items-center gap-3 border-t border-slate-100 pt-4">
           <p className="mr-auto text-xs text-slate-500">
