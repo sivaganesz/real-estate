@@ -341,7 +341,9 @@
     "ofN": "{{n}} of {{count}}",
     "prev": "Previous photo",
     "next": "Next photo",
-    "close": "Close photos"
+    "close": "Close photos",
+    "more_one": "more photo",
+    "more_other": "more photos"
   },
   "fact": {
     "configuration": "Configuration",
@@ -480,5 +482,91 @@
     "deleteBody_one": "It is removed from inventory and from {{count}} linked lead's shortlist; single-property visits are cancelled. You can undo for a few seconds.",
     "deleteBody_other": "It is removed from inventory and from {{count}} linked leads' shortlists; single-property visits are cancelled. You can undo for a few seconds.",
     "deleted": "{{title}} deleted"
+  },
+  "location": {
+    "title": "Location",
+    "approximate": "Approximate",
+    "pinCentre": "Pin is the centre of {{area}}.",
+    "expand": "Expand map",
+    "mapTitle": "Map of {{area}}",
+    "noMap": "No map yet — add the locality and city to show one.",
+    "nearbyHint": "Schools, hospitals, shops and transport nearby",
+    "nearbyQuery": "schools hospitals shops",
+    "explore": "Explore",
+    "openInMaps": "Open in Google Maps",
+    "directions": "Directions",
+    "address": "Address",
+    "locality": "Locality",
+    "landmark": "Landmark",
+    "pincode": "Pincode",
+    "exploreNearby": "Explore nearby",
+    "nearbyNote": "Opens Google Maps in a new tab.",
+    "nearby": {
+      "schools": "Schools",
+      "hospitals": "Hospitals",
+      "shops": "Supermarkets",
+      "transport": "Metro and railway stations",
+      "bus": "Bus stops",
+      "banks": "Banks and ATMs",
+      "restaurants": "Restaurants"
+    },
+    "change": {
+      "title": "Change location",
+      "hint": "Pick one. Then check the address and pincode before saving.",
+      "confirmHint": "Check the address and pincode, then save.",
+      "gps": "Use my current location (at the property)",
+      "locating": "Finding your location…",
+      "gpsUnavailable": "This browser can't share its location. Paste a link instead.",
+      "gpsDenied": "Location access was blocked or timed out. Allow it in the browser, or paste a link instead.",
+      "link": "Paste a Google Maps link or WhatsApp location",
+      "linkLabel": "Google Maps link, WhatsApp location or \"lat, lng\"",
+      "linkInvalid": "No pin found in that text. Short links (maps.app.goo.gl) don't work here — open the link and copy the full address from the browser.",
+      "search": "Search, then drop a pin on Google Maps",
+      "searchLabel": "Search for the property",
+      "searchOpen": "Open map",
+      "searchSteps": "Google Maps opens in a new tab. Drop a pin on the property, copy the link from the address bar and paste it below.",
+      "usePin": "Use this pin",
+      "addressOnly": "Only edit the address",
+      "pinAt": "Pin: {{latitude}}, {{longitude}}",
+      "noPin": "No exact pin — the map shows the centre of the locality.",
+      "saved": "Location updated"
+    },
+    "places": {
+      "findMore": "Find more places",
+      "findMoreHint": "Places around the property (suggested, simulated). Keep the ones that matter.",
+      "sampleName": "{{area}} {{kind}} (sample)",
+      "nothingMore": "No more suggestions — every kind of place is already on the list.",
+      "keep": "Keep {{count}} places",
+      "kept": "{{count}} places added",
+      "add": "Add place",
+      "addHint": "Add one particular place, or one that isn't on the map yet — such as a planned metro station.",
+      "name": "Name",
+      "namePlaceholder": "e.g. Apollo Hospital",
+      "category": "Category",
+      "distance": "Distance (km)",
+      "status": "Status",
+      "plannedRule": "Planned places are shown as planned and never advertised as existing.",
+      "added": "{{place}} added",
+      "saved": "Places nearby ({{count}})",
+      "remove": "Remove {{place}}",
+      "removed": "{{place}} removed"
+    },
+    "category": {
+      "school": "School",
+      "college": "College",
+      "hospital": "Hospital",
+      "market": "Market",
+      "busStop": "Bus stop",
+      "railway": "Railway station",
+      "metro": "Metro station",
+      "highway": "Highway",
+      "airport": "Airport",
+      "other": "Other"
+    },
+    "placeStatus": {
+      "existing": "Existing",
+      "underConstruction": "Under construction",
+      "planned": "Planned"
+    }
   }
 }

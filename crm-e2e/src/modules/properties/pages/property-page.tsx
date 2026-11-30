@@ -39,6 +39,7 @@ import { Gallery } from '../components/gallery'
 import { KeyFacts } from '../components/key-facts'
 import { LegalCard } from '../components/legal-card'
 import { ListingCopyCard, ListingHealthCard } from '../components/listing-health-card'
+import { LocationCard } from '../components/location-card'
 import { PriceCheckCard } from '../components/price-check-card'
 import { StatusControl } from '../components/status-control'
 import { ModuleAssistant } from '@/components/ai/module-assistant'
@@ -98,7 +99,6 @@ export default function PropertyPage() {
   return (
     <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-5" data-testid="property-page">
       <Link to={paths.properties()} className="inline-flex w-fit items-center gap-1 text-meta font-medium text-muted-foreground hover:text-foreground"><ArrowLeft className="size-3.5" aria-hidden="true" />{t('properties:detail.backToList')}</Link>
-      <Gallery p={p} editable={editable} />
 
       <header className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0 flex-1">
@@ -139,6 +139,7 @@ export default function PropertyPage() {
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_400px]">
         <div className="flex min-w-0 flex-col gap-5">
+          <Gallery p={p} editable={editable} />
           <SectionCard title={t('properties:detail.facts')}><KeyFacts p={p} /></SectionCard>
           <PriceCheckCard p={p} />
           <LegalCard p={p} />
@@ -176,6 +177,8 @@ export default function PropertyPage() {
               </div>
             )}
           </SectionCard>
+
+          <LocationCard p={p} editable={editable} />
 
           {data.linked.length > 0 && (
             <SectionCard title={t('properties:detail.linked', { count: data.linked.length })} icon={Users}>

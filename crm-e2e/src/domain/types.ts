@@ -117,13 +117,20 @@ export interface Client {
 // ── properties
 export interface PropertyArea { carpet?: number; builtUp?: number; superBuiltUp?: number; plot?: number; plotUnit?: AreaUnit; plotLengthFt?: number; plotWidthFt?: number }
 export interface Media { id: ID; kind: 'photo' | 'floorPlan' | 'brochure'; url: string /* /demo-photos/x.jpg or data: URL */; caption?: string; isCover?: boolean }
+/** A place near a property: added by hand, or picked from suggestions (simulated). Planned ones are never advertised as existing. */
+export type NearbyCategory = 'school' | 'college' | 'hospital' | 'market' | 'busStop' | 'railway' | 'metro' | 'highway' | 'airport' | 'other'
+export interface NearbyPlace {
+  id: ID; name: string; category: NearbyCategory; distanceKm: number
+  status: 'existing' | 'underConstruction' | 'planned'
+  source: 'user' | 'suggested'; addedBy: ID; addedAt: string
+}
 export interface Property {
   id: ID                                  // 'PRP-1001'
   title: string; description?: string
   type: PropertyType; category: PropertyCategory          // category derived from type at write time
   purpose: 'sale' | 'rent' | 'lease'; transaction: 'newBooking' | 'resale'
   configuration?: Configuration; projectName?: string; builderName?: string
-  location: { city: string; locality: string; address?: string; landmark?: string; pincode?: string; lat?: number; lng?: number }
+  location: { city: string; locality: string; address?: string; landmark?: string; pincode?: string; lat?: number; lng?: number; nearby?: NearbyPlace[] }
   price: Money; priceNegotiable?: boolean; maintenancePerMonth?: Money
   area: PropertyArea                       // primary sqft via lib/property.primaryAreaSqft()
   bedrooms?: number; bathrooms?: number; balconies?: number; floor?: number; totalFloors?: number

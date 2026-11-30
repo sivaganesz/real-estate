@@ -68,23 +68,45 @@ export function Gallery({ p, editable }: { p: Property; editable: boolean }) {
     )
   }
 
-  const shown = photos.slice(0, 4)
+  // Mosaic: the cover takes the left half; up to four more fill the right half (2 × 2). With fewer photos the
+  // right half rearranges so there are never empty tiles; on a phone only the cover shows, with the count on it.
+  const shown = photos.slice(0, 5)
+  const extra = photos.length - shown.length
+  const side = shown.length - 1
+  const tileClass = (i: number) => cn(
+    i === 0 && (side === 0 ? 'col-span-4 row-span-2' : 'col-span-4 row-span-2 sm:col-span-2'),
+    i > 0 && 'max-sm:hidden',
+    side === 1 && i === 1 && 'col-span-2 row-span-2',
+    side === 2 && i > 0 && 'col-span-2',
+    side === 3 && i === 1 && 'col-span-2',
+  )
   return (
-    <section aria-label={t('photos.gallery', { title: p.title })}>
-      <div className="flex h-48 gap-2 sm:h-64 xl:h-72">
+    <section aria-label={t('photos.gallery', { title: p.title })} data-testid="property-gallery">
+      <div className="relative grid h-56 grid-cols-4 grid-rows-2 gap-2 overflow-hidden rounded-2xl sm:h-80 lg:h-[25rem]">
         {shown.map((m, i) => (
           <button
             key={m.id} type="button" onClick={() => setOpen(i)} aria-label={t('photos.openN', { n: i + 1, count: photos.length })}
-            className={cn('group relative min-w-0 overflow-hidden rounded-xl bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none', i === 0 ? 'flex-[2]' : 'flex-1', i >= 2 && 'max-sm:hidden', i >= 1 && 'max-[480px]:hidden')}
+            className={cn('group relative min-w-0 overflow-hidden bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset', tileClass(i))}
           >
             <img src={m.url} alt={t('photos.alt', { n: i + 1 })} className="size-full object-cover transition-transform duration-(--dur-slow) group-hover:scale-[1.03] motion-reduce:transition-none" />
-            {i === 3 && photos.length > 4 && <span className="absolute inset-0 flex items-center justify-center bg-[var(--overlay)] text-xl font-semibold text-primary-foreground">+{photos.length - 4}</span>}
+            {i === 4 && extra > 0 && (
+              <span className="absolute inset-0 flex flex-col items-center justify-center bg-[var(--overlay)] text-primary-foreground backdrop-brightness-50 [text-shadow:0_1px_3px_rgb(0_0_0/0.4)]">
+                <span className="text-3xl font-semibold">+{extra}</span>
+                <span className="text-sm">{t('photos.more', { count: extra })}</span>
+              </span>
+            )}
+            {i === 0 && photos.length > 1 && (
+              <span className="absolute bottom-3 left-3 inline-flex items-center gap-1 rounded-full bg-[var(--overlay)] px-2.5 py-1 text-xs font-medium text-primary-foreground sm:hidden">
+                <Images className="size-3.5" aria-hidden="true" />{t('photos.count', { count: photos.length })}
+              </span>
+            )}
           </button>
         ))}
         {editable && photos.length < MAX_PHOTOS && (
-          <button type="button" onClick={() => input.current?.click()} disabled={busy} className="flex w-28 shrink-0 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-border-strong bg-card text-sm text-muted-foreground hover:bg-primary-soft hover:text-primary max-sm:hidden">
-            {busy ? <Loader2 className="size-5 animate-spin" aria-hidden="true" /> : <ImagePlus className="size-5" aria-hidden="true" />}{t('photos.add')}
-          </button>
+          <Button type="button" size="sm" variant="secondary" onClick={() => input.current?.click()} disabled={busy}
+            className="absolute top-3 right-3 rounded-full bg-card/95 shadow-md hover:bg-card">
+            {busy ? <Loader2 className="animate-spin" /> : <ImagePlus />}{t('photos.add')}
+          </Button>
         )}
         {picker}
       </div>

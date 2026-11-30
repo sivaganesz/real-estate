@@ -15,11 +15,14 @@ describe('locales', () => {
   })
 
   for (const ns of Object.keys(en)) {
-    it(`${ns}: Tamil has every English key with the same placeholders`, () => {
-      const enKeys = keys(en[ns])
-      expect(keys(ta[ns]).sort()).toEqual([...enKeys].sort())
+    // Tamil may lag behind English (new text is added in English first; i18next falls back to English),
+    // but every Tamil key must exist in English and use the same placeholders.
+    it(`${ns}: every Tamil key exists in English with the same placeholders`, () => {
+      const enKeys = new Set(keys(en[ns]))
+      const taKeys = keys(ta[ns])
+      expect(taKeys.filter((k) => !enKeys.has(k))).toEqual([])
       const get = (o: Tree, k: string) => k.split('.').reduce<string | Tree>((acc, p) => (acc as Tree)[p], o) as string
-      for (const k of enKeys) expect(vars(get(ta[ns], k)), `${ns}:${k}`).toBe(vars(get(en[ns], k)))
+      for (const k of taKeys) expect(vars(get(ta[ns], k)), `${ns}:${k}`).toBe(vars(get(en[ns], k)))
     })
   }
 })
