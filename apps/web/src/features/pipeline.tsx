@@ -10,6 +10,8 @@ import { STAGE_TONE, type Lead } from '../lib/leads';
 import { priceLabel, type Property } from '../lib/property';
 import type { Deal } from '../lib/deals';
 import { Avatar, Button, ErrorNote, Input, Modal, PageLoader, Textarea } from '../components/ui';
+import { DealDrawer } from '../components/DealDrawer';
+import { AssignControl } from '../components/WorkBits';
 import { STAGE_DOT, ScoreRing, budgetText, daysFromToday, shortDate, whatAndWhere } from '../components/leadBits';
 import { useToast } from '../components/toast';
 import { leadSlots, views } from '../slots-leads';
@@ -17,7 +19,7 @@ import { leadSlots, views } from '../slots-leads';
 type Column = { stage: Stage; label: string; entry: string; leads: Lead[] };
 type Need = 'conversation' | 'requirement' | 'visit' | 'property' | 'reason' | 'booking' | 'reopen';
 
-function useMove(onNeed: (lead: Lead, to: Stage, need: Need, message: string) => void) {
+export function useMove(onNeed: (lead: Lead, to: Stage, need: Need, message: string) => void) {
   const qc = useQueryClient();
   const toast = useToast();
   return useMutation({
@@ -759,6 +761,10 @@ export function MoveDialog({ lead, to, need, message, onClose, onRetry }: { lead
   const [outcome, setOutcome] = useState('Interested');
   const [search, setSearch] = useState('');
   const [err, setErr] = useState<unknown>(null);
+  const [dealId, setDealId] = useState<string | null>(null);
+  // For a booking, find the lead's live deal so the button can open it right here.
+  const deals = useQuery({ queryKey: ['deals', 'lead', lead.id], queryFn: () => api.get<{ items: Deal[] }>(`/deals?lead=${lead.id}`), enabled: need === 'booking' });
+  const liveDeal = deals.data?.items.find((d) => d.status !== 'cancelled');
   const props = useQuery({
     queryKey: ['props-pick', search, lead.id],
     queryFn: () => api.get<{ items: Property[] }>(`/properties${qs({ q: search || lead.summary.replace(/·/g, ' '), availability: ['available', 'held'], limit: 8 })}`),
@@ -779,7 +785,8 @@ export function MoveDialog({ lead, to, need, message, onClose, onRetry }: { lead
       await onRetry();
     });
   return (
-    <Modal open onClose={onClose} title={need === 'reason' ? `Close ${lead.name} as lost` : `Move ${lead.name} to ${STAGE_META[to].label}`}>
+    <>
+    <Modal open={!dealId} onClose={onClose} title={need === 'reason' ? `Close ${lead.name} as lost` : `Move ${lead.name} to ${STAGE_META[to].label}`}>
       <div className="space-y-3">
         {need !== 'reason' && <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">{message}</p>}
         {need === 'reason' && (
@@ -834,10 +841,27 @@ export function MoveDialog({ lead, to, need, message, onClose, onRetry }: { lead
             </Button>
           </Link>
         )}
-        {need === 'booking' && <p className="text-sm text-slate-600">Open the deal on their page and confirm the booking there, with the booking amount and payment plan.</p>}
+        {need === 'booking' && (
+          <>
+            <p className="text-sm text-slate-600">Confirm the booking on the deal, with the booking amount and payment plan.</p>
+            {liveDeal ? (
+              <Button variant="primary" className="w-full" icon={<ArrowRight className="h-4 w-4" />} onClick={() => setDealId(liveDeal.id)}>
+                Open the deal
+              </Button>
+            ) : (
+              <Link to={`/leads/${lead.id}`} onClick={onClose}>
+                <Button variant="primary" className="w-full" loading={deals.isLoading} icon={<ArrowRight className="h-4 w-4" />}>
+                  Open their page to start the deal
+                </Button>
+              </Link>
+            )}
+          </>
+        )}
         <ErrorNote error={err} />
       </div>
     </Modal>
+    {dealId && <DealDrawer id={dealId} onClose={onClose} />}
+    </>
   );
 }
 
@@ -855,6 +879,7 @@ const ARROW = {
 function StageBar({ lead }: { lead: Lead }) {
   const [gate, setGate] = useState<{ to: Stage; need: Need; message: string } | null>(null);
   const move = useMove((_l, to, need, message) => setGate({ to, need, message }));
+  const { can } = useAuth();
   const lost = lead.stage === 'lost';
   const at = STEPS.indexOf(lead.stage);
   const since = new Date(lead.stageChangedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -865,6 +890,7 @@ function StageBar({ lead }: { lead: Lead }) {
           <span className="mr-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">Sales stage</span>
           <span className={clsx('font-semibold', lost ? 'text-rose-600' : 'text-brand-700')}>{STAGE_META[lead.stage].label}</span> · since {since} · {lead.daysInStage} day{lead.daysInStage === 1 ? '' : 's'}
         </p>
+        {can('lead.assign') && !lost && lead.stage !== 'booked' && <AssignControl lead={{ id: lead.id, name: lead.name, ownerId: lead.ownerId }} className="hidden lg:inline-flex" />}
         {lost ? (
           <Button size="sm" icon={<RotateCcw className="h-3.5 w-3.5" />} onClick={() => move.mutate({ lead, to: 'contacted' })}>
             Reopen

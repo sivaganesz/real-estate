@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import clsx from 'clsx';
-import { ArrowLeft, CalendarClock, Check, ChevronDown, CircleDot, FileText, Home, MessageCircle, MoreHorizontal, Pencil, Phone, PhoneCall, Shield, ShieldCheck, Sparkles, StickyNote, Users, Wallet, Wand2 } from 'lucide-react';
+import { ArrowLeft, CalendarClock, Check, CircleDot, FileText, Home, MessageCircle, MoreHorizontal, Pencil, Phone, PhoneCall, Shield, ShieldCheck, Sparkles, StickyNote, Users, Wallet, Wand2 } from 'lucide-react';
 import {
   CALL_OUTCOMES,
   FINANCING_LABEL,
@@ -22,13 +22,14 @@ import {
   type Temperature,
 } from '@estate/shared';
 import { api } from '../lib/api';
-import { useAuth, useUsers } from '../lib/auth';
+import { useAuth } from '../lib/auth';
 import { TEMP_DOT, prettyPhone, waLink, type Lead, type TimelineItem } from '../lib/leads';
-import { Avatar, Badge, Button, Drawer, EmptyState, ErrorNote, PageLoader, Select, Textarea } from '../components/ui';
+import { Avatar, Badge, Button, Drawer, EmptyState, ErrorNote, PageLoader, Textarea } from '../components/ui';
 import { Popover } from '../components/Popover';
 import { RequirementEditor } from '../components/RequirementEditor';
 import { BAND_STYLE, ScoreRing, budgetText, shortDate, whatAndWhere, type MatchItem } from '../components/leadBits';
 import { useToast } from '../components/toast';
+import { AssignControl, OwnerChip } from '../components/WorkBits';
 import { useAssistant, useAssistantPage } from '../ai/assistant';
 import { leadSlots } from '../slots-leads';
 
@@ -144,9 +145,9 @@ function Profile({ lead, onTemperature, onEdit }: { lead: Lead; onTemperature: (
             <p className="mt-0.5 text-xs text-slate-400">
               <span className="font-mono">{lead.code}</span> · {LEAD_SOURCE_LABEL[lead.source]} · {shortDate(lead.createdAt, true)}
             </p>
-            <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-500">
+            <div className="mt-1 flex items-center gap-1 text-xs text-slate-500">
               Agent: <Owner lead={lead} />
-            </p>
+            </div>
           </div>
           <Popover
             label="More for this lead"
@@ -261,40 +262,13 @@ function ProfileSection({ icon, title, children }: { icon: ReactNode; title: str
   );
 }
 
+/** Who owns the lead. Managers also get a visible Assign / Reassign button (on wide screens it sits by the sales stage). */
 function Owner({ lead }: { lead: Lead }) {
   const { can } = useAuth();
-  const users = useUsers();
-  const qc = useQueryClient();
-  const toast = useToast();
-  const assign = useMutation({
-    mutationFn: (ownerId: string) => api.post(`/leads/${lead.id}/assign`, { ownerId }),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['lead', lead.id] });
-      void qc.invalidateQueries({ queryKey: ['leads'] });
-      toast('Owner changed');
-    },
-  });
-  if (!can('lead.assign'))
-    return <span className={clsx('font-medium', lead.ownerName ? 'text-slate-700' : 'text-amber-700')}>{lead.ownerName ?? 'Unassigned'}</span>;
-  // Managers change the agent right here: a plain-looking select with a small arrow.
   return (
-    <span className="relative inline-flex items-center">
-    <Select
-      className={clsx('h-auto w-auto cursor-pointer rounded-md border-0 bg-transparent bg-none py-0 pl-0 pr-4 text-xs font-medium shadow-none hover:text-brand-700 focus:ring-2', lead.ownerId ? 'text-slate-700' : 'text-amber-700')}
-      value={lead.ownerId ?? ''}
-      onChange={(e) => e.target.value && assign.mutate(e.target.value)}
-      aria-label="Agent"
-    >
-      {!lead.ownerId && <option value="">Unassigned — choose</option>}
-      {users.data
-        ?.filter((u) => u.active && u.role !== 'admin')
-        .map((u) => (
-          <option key={u.id} value={u.id}>
-            {u.name}
-          </option>
-        ))}
-    </Select>
-    <ChevronDown className="pointer-events-none absolute right-0 h-3 w-3 text-slate-400" />
+    <span className="inline-flex items-center gap-2">
+      <OwnerChip name={lead.ownerName} full className="text-xs font-medium text-slate-700" />
+      {can('lead.assign') && OPEN_STAGES.includes(lead.stage) && <AssignControl lead={{ id: lead.id, name: lead.name, ownerId: lead.ownerId }} align="left" className="lg:hidden" />}
     </span>
   );
 }

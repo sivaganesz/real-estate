@@ -30,11 +30,12 @@ import { FilterChip } from './Properties';
 import { NewLead } from '../components/NewLead';
 import { useToast } from '../components/toast';
 import { useAssistant, useAssistantPage } from '../ai/assistant';
+import { AssignControl, OwnerChip } from '../components/WorkBits';
 import { CompleteDialog, PlanNextDialog } from '../features/activities';
 import { views } from '../slots-leads';
 import { BAND_STYLE, ScoreRing, StageLabel, budgetText, daysFromToday, matchTone, shortDate, whatAndWhere, type MatchItem } from '../components/leadBits';
 
-type Tab = 'all' | 'hot' | 'investors' | 'hni' | 'closed';
+type Tab = 'all' | 'unassigned' | 'hot' | 'investors' | 'hni' | 'closed';
 type FocusKey = 'overdue' | 'today' | 'hot' | 'new';
 
 const isHot = (l: Lead) => l.score >= HOT_SCORE;
@@ -42,6 +43,7 @@ const isHot = (l: Lead) => l.score >= HOT_SCORE;
 /** The tabs over the list. "Closed / Lost" loads separately; the rest slice the open leads. */
 const TABS: { key: Tab; label: string; test?: (l: Lead) => boolean }[] = [
   { key: 'all', label: 'Active' },
+  { key: 'unassigned', label: 'Unassigned' },
   { key: 'hot', label: 'Hot leads', test: isHot },
   { key: 'investors', label: 'Investors', test: (l) => l.requirement.intent === 'investment' },
   { key: 'hni', label: 'HNI', test: (l) => l.segment === 'hni' },
@@ -56,12 +58,15 @@ export function Leads() {
   const [adding, setAdding] = useState(false);
   const [acting, setActing] = useState<Lead | null>(null);
   const manager = can('lead.viewAll');
+  const canAssign = can('lead.assign');
+  const showOwner = manager || canAssign;
   const view = params.get('view') ?? 'list';
   const owner = params.get('owner') ?? '';
   const q = params.get('q') ?? '';
   const stageParam = (params.get('stages')?.split(',').filter(Boolean) ?? []) as Stage[];
   // Older links ask for ?stages=booked or ?stages=lost: that is the Closed tab now.
-  const tab: Tab = (params.get('tab') as Tab) ?? (stageParam.some((s) => s === 'booked' || s === 'lost') ? 'closed' : 'all');
+  const rawTab = (params.get('tab') as Tab | null) ?? (stageParam.some((s) => s === 'booked' || s === 'lost') ? 'closed' : 'all');
+  const tab: Tab = rawTab === 'unassigned' && !canAssign ? 'all' : rawTab;
   const stages = stageParam.filter((s) => OPEN_STAGES.includes(s));
   const focus = (params.get('focus') ?? '') as FocusKey | '';
 
@@ -89,13 +94,18 @@ export function Leads() {
     queryFn: () => api.get<{ items: Lead[]; total: number }>(`/leads${qs({ q, ownerId, stages: ['booked', 'lost'], limit: 300 })}`),
     enabled: tab === 'closed',
   });
+  const unassignedList = useQuery({
+    queryKey: ['leads', { q, ownerId: 'none', open: true, list: true }],
+    queryFn: () => api.get<{ items: Lead[]; total: number }>(`/leads${qs({ q, ownerId: 'none', open: true, limit: 300 })}`),
+    enabled: tab === 'unassigned',
+  });
   const countOf = (stage: Stage) => ({ queryKey: ['leads', 'count', stage, { q, owner }], queryFn: () => api.get<{ total: number }>(`/leads${qs({ q, ownerId, stages: [stage], limit: 1 })}`) });
   const bookedCount = useQuery(countOf('booked')).data?.total;
   const lostCount = useQuery(countOf('lost')).data?.total;
   const closedCount = useQuery({ queryKey: ['leads', 'count', 'closed', { q, owner }], queryFn: () => api.get<{ total: number }>(`/leads${qs({ q, ownerId, stages: ['booked', 'lost'], limit: 1 })}`) }).data?.total;
 
   const openItems = open.data?.items ?? [];
-  const list = tab === 'closed' ? closed : open;
+  const list = tab === 'closed' ? closed : tab === 'unassigned' ? unassignedList : open;
   const tabTest = TABS.find((t) => t.key === tab)?.test;
   let items = list.data?.items ?? [];
   if (tabTest) items = items.filter(tabTest);
@@ -118,11 +128,12 @@ export function Leads() {
   const unassignedCount = useQuery({
     queryKey: ['leads', 'unassigned-count'],
     queryFn: () => api.get<{ total: number }>('/leads?ownerId=none&open=true&limit=1'),
-    enabled: manager,
+    enabled: canAssign,
   });
   const BoardView = views.board;
   const filters = stages.length + (owner ? 1 : 0);
-  const tabCount = (t: (typeof TABS)[number]) => (t.key === 'closed' ? closedCount : !open.data ? undefined : t.test ? openItems.filter(t.test).length : open.data.total);
+  const tabs = TABS.filter((t) => t.key !== 'unassigned' || canAssign);
+  const tabCount = (t: (typeof TABS)[number]) => (t.key === 'closed' ? closedCount : t.key === 'unassigned' ? unassignedCount.data?.total : !open.data ? undefined : t.test ? openItems.filter(t.test).length : open.data.total);
 
   return (
     <>
@@ -143,7 +154,7 @@ export function Leads() {
                 ]}
               />
             )}
-            {manager && !!unassignedCount.data?.total && (
+            {canAssign && !!unassignedCount.data?.total && (
               <Button icon={<Shuffle className="h-4 w-4" />} loading={spread.isPending} onClick={() => spread.mutate()} title="Each goes to the executive with the fewest open leads">
                 Assign {unassignedCount.data.total} unassigned evenly
               </Button>
@@ -183,10 +194,10 @@ export function Leads() {
           </div>
 
           <div className="mt-4 grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
-            <section className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-card">
+            <section className="min-w-0 rounded-3xl border border-slate-200/80 bg-white shadow-card">
               <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 p-3">
                 <div className="-mx-1 flex max-w-full items-center gap-0.5 overflow-x-auto whitespace-nowrap px-1" role="tablist" aria-label="Lead groups">
-                  {TABS.map((t) => {
+                  {tabs.map((t) => {
                     const n = tabCount(t);
                     return (
                       <button
@@ -194,7 +205,7 @@ export function Leads() {
                         role="tab"
                         aria-selected={tab === t.key}
                         onClick={() => update({ tab: t.key === 'all' ? null : t.key, stages: t.key === 'closed' ? null : stages.join(',') || null, focus: t.key === 'closed' ? null : focus || null })}
-                        className={clsx('rounded-xl px-2.5 py-1.5 text-sm font-medium transition', tab === t.key ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100')}
+                        className={clsx('rounded-xl px-2 py-1.5 text-sm font-medium transition', tab === t.key ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100')}
                       >
                         {t.label}
                         {n != null && <span className={clsx('ml-1 text-xs', tab === t.key ? 'text-white/60' : 'text-slate-400')}>{n}</span>}
@@ -263,12 +274,14 @@ export function Leads() {
                 <div className="p-6">
                   <EmptyState
                     icon={<Users className="h-5 w-5" />}
-                    title={q ? `No ${tab === 'closed' ? 'closed' : 'open'} leads match “${q}”` : focus && tab !== 'closed' ? `No one in “${FOCUS[focus].label}”` : 'No leads here'}
-                    body={q && tab !== 'closed' ? 'Try Closed / Lost, or another search.' : 'Add a lead, or change the filters.'}
+                    title={q ? `No ${tab === 'closed' ? 'closed' : 'open'} leads match “${q}”` : tab === 'unassigned' ? 'Every open lead has an owner.' : focus && tab !== 'closed' ? `No one in “${FOCUS[focus].label}”` : 'No leads here'}
+                    body={q && tab !== 'closed' ? 'Try Closed / Lost, or another search.' : tab === 'unassigned' ? 'New enquiries wait here until someone is given them.' : 'Add a lead, or change the filters.'}
                     action={
-                      <Button variant="primary" onClick={() => setAdding(true)}>
-                        New lead
-                      </Button>
+                      tab === 'unassigned' && !q ? undefined : (
+                        <Button variant="primary" onClick={() => setAdding(true)}>
+                          New lead
+                        </Button>
+                      )
                     }
                   />
                 </div>
@@ -285,6 +298,10 @@ export function Leads() {
                         <LeadRow
                           key={l.id}
                           l={l}
+                          showOwner={showOwner}
+                          canAssign={canAssign}
+                          onUnassignedTab={tab === 'unassigned'}
+                          last={l.id === ordered[ordered.length - 1]?.id}
                           selected={wide && selected?.id === l.id}
                           onDone={() => setActing(l)}
                           onPick={
@@ -303,7 +320,7 @@ export function Leads() {
               )}
             </section>
 
-            {wide && selected && <LeadPreview key={selected.id} lead={selected} onDone={() => setActing(selected)} />}
+            {wide && selected && <LeadPreview key={selected.id} lead={selected} canAssign={canAssign} onDone={() => setActing(selected)} />}
           </div>
         </>
       )}
@@ -428,11 +445,13 @@ function DueLabel({ l }: { l: Lead }) {
 const ICON_BTN = 'relative z-10 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:bg-slate-50 hover:text-slate-900';
 
 /** One customer in the list. On wide screens, hovering it (or tabbing into it) shows quick actions. */
-function LeadRow({ l, selected, onPick, onDone }: { l: Lead; selected?: boolean; onPick?: (e: React.MouseEvent) => void; onDone: () => void }) {
+function LeadRow({ l, selected, last, showOwner, canAssign, onUnassignedTab, onPick, onDone }: { l: Lead; selected?: boolean; last?: boolean; showOwner?: boolean; canAssign?: boolean; onUnassignedTab?: boolean; onPick?: (e: React.MouseEvent) => void; onDone: () => void }) {
   const isOpen = OPEN_STAGES.includes(l.stage);
   const sub = [...whatAndWhere(l), budgetText(l), SEGMENT_LABEL[l.segment]].filter(Boolean).join(' · ');
+  // On the Unassigned tab every row needs an owner, so Assign is always in view.
+  const needsOwner = !!onUnassignedTab && isOpen && canAssign;
   return (
-    <div className={clsx('group relative flex items-center gap-3 border-l-[3px] py-3 pl-[13px] pr-4 transition', selected ? 'border-brand-600 bg-brand-50/50' : 'border-transparent hover:bg-slate-50')}>
+    <div className={clsx('group relative flex items-center gap-3 border-l-[3px] py-3 pl-[13px] pr-4 transition', selected ? 'border-brand-600 bg-brand-50/50' : 'border-transparent hover:bg-slate-50', last && 'rounded-b-3xl', 'hover:z-20 focus-within:z-20')}>
       <Avatar name={l.name} soft />
       <div className="min-w-0 flex-1">
         <p className="flex items-center gap-1.5">
@@ -447,13 +466,17 @@ function LeadRow({ l, selected, onPick, onDone }: { l: Lead; selected?: boolean;
           {isHot(l) && <Flame className="h-3.5 w-3.5 shrink-0 text-emerald-600" aria-label="Hot lead" />}
         </p>
         <p className="truncate text-sm text-slate-500">{sub}</p>
+        {showOwner && !onUnassignedTab && <OwnerChip name={l.ownerName} full className="mt-1 sm:hidden" />}
       </div>
-      <div className={clsx('flex shrink-0 flex-col items-end gap-0.5 text-right text-sm', isOpen && 'xl:group-hover:hidden xl:group-has-[:focus-visible]:hidden')}>
+      {showOwner && !onUnassignedTab && <OwnerChip name={l.ownerName} className="hidden w-24 justify-end sm:inline-flex" />}
+      {needsOwner && <AssignControl lead={{ id: l.id, name: l.name, ownerId: l.ownerId }} className="relative z-10" />}
+      <div className={clsx('flex shrink-0 flex-col items-end gap-0.5 text-right text-sm', needsOwner && 'hidden lg:flex', isOpen && 'xl:group-hover:hidden xl:group-has-[:focus-visible]:hidden')}>
         <StageLabel stage={l.stage} className="text-slate-600" />
         <DueLabel l={l} />
       </div>
       {isOpen && (
         <div className="hidden shrink-0 items-center gap-1.5 xl:group-hover:flex xl:group-has-[:focus-visible]:flex">
+          {canAssign && !needsOwner && <AssignControl lead={{ id: l.id, name: l.name, ownerId: l.ownerId }} className="relative z-10" />}
           <a href={`tel:${l.phone}`} className={ICON_BTN} aria-label={`Call ${l.name}`} title="Call">
             <Phone className="h-4 w-4" />
           </a>
@@ -471,7 +494,7 @@ function LeadRow({ l, selected, onPick, onDone }: { l: Lead; selected?: boolean;
 
 
 /** The chosen lead, beside the list: enough to act without opening the page. */
-function LeadPreview({ lead: l, onDone }: { lead: Lead; onDone: () => void }) {
+function LeadPreview({ lead: l, canAssign, onDone }: { lead: Lead; canAssign?: boolean; onDone: () => void }) {
   const isOpen = OPEN_STAGES.includes(l.stage);
   const matches = useQuery({ queryKey: ['matches', l.id], queryFn: () => api.get<{ qualified: boolean; total: number; items: MatchItem[] }>(`/matching/lead/${l.id}?limit=6`), enabled: isOpen });
   const timeline = useQuery({ queryKey: ['timeline', l.id], queryFn: () => api.get<{ items: TimelineItem[] }>(`/leads/${l.id}/timeline`) });
@@ -518,11 +541,21 @@ function LeadPreview({ lead: l, onDone }: { lead: Lead; onDone: () => void }) {
         <p className="text-sm text-slate-800">{what.length ? what.join(' · ') : 'Requirement not captured yet'}</p>
         <div className="mt-0.5 flex items-center justify-between gap-3 text-sm">
           <span className="min-w-0 truncate text-slate-500">{money}</span>
-          <span className={clsx('flex shrink-0 items-center gap-1.5', l.ownerName ? 'text-slate-500' : 'font-medium text-amber-700')} title="Owner">
-            <UserRound className="h-3.5 w-3.5" />
-            {l.ownerName ?? 'Unassigned'}
-          </span>
+          {!canAssign && (
+            <span className={clsx('flex shrink-0 items-center gap-1.5', l.ownerName ? 'text-slate-500' : 'font-medium text-amber-700')} title="Owner">
+              <UserRound className="h-3.5 w-3.5" />
+              {l.ownerName ?? 'Unassigned'}
+            </span>
+          )}
         </div>
+        {canAssign && (
+          <div className="mt-2 flex items-center justify-between gap-3">
+            <span className="flex min-w-0 items-center gap-1.5 text-sm text-slate-500">
+              Owner <OwnerChip name={l.ownerName} full />
+            </span>
+            {OPEN_STAGES.includes(l.stage) && <AssignControl lead={{ id: l.id, name: l.name, ownerId: l.ownerId }} />}
+          </div>
+        )}
       </PreviewSection>
 
       {isOpen && (

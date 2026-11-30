@@ -3,13 +3,15 @@ import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import clsx from 'clsx';
 import { Bell, CalendarClock, CalendarDays, CalendarPlus, Check, Clock, MessageCircle, Phone, X } from 'lucide-react';
-import { ACTIVITY_LABEL, CALL_OUTCOMES, OPEN_STAGES, VISIT_INTEREST, formatTime, relativeDay, type ActivityType } from '@estate/shared';
+import { ACTIVITY_LABEL, CALL_OUTCOMES, OPEN_STAGES, STAGE_META, VISIT_INTEREST, formatTime, needsOutcome, relativeDay, type ActivityType, type Stage } from '@estate/shared';
 import { api, ApiError, qs } from '../lib/api';
 import { waLink, type Lead, type TimelineItem } from '../lib/leads';
 import { priceLabel, type Property } from '../lib/property';
 import { Button, ErrorNote, Input, Modal, Textarea } from '../components/ui';
 import { useToast } from '../components/toast';
+import { RecordOutcomeButton } from '../components/WorkBits';
 import { PlannedActionsSlot, composerTabs } from '../pages/LeadDetail';
+import { MoveDialog, useMove } from './pipeline';
 import { leadSlots } from '../slots-leads';
 
 export type AgendaItem = {
@@ -316,6 +318,11 @@ export function CompleteDialog({ id, type, title, leadId, leadName, properties, 
   const [nextType, setNextType] = useState<ActivityType>('call');
   const [nextWhen, setNextWhen] = useState<Date | null>(null);
   const [askNext, setAskNext] = useState(false);
+  // After a good visit we offer to move them on. `needsNext` remembers the next-step question for afterwards.
+  const [follow, setFollow] = useState<{ lead: Lead; needsNext: boolean } | null>(null);
+  const [gate, setGate] = useState<{ to: Stage; need: Parameters<typeof MoveDialog>[0]['need']; message: string } | null>(null);
+  const move = useMove((_l, to, need, message) => setGate({ to, need, message }));
+  const qc = useQueryClient();
   const visit = type === 'site_visit';
   const run = useMutation({
     mutationFn: (noShow: boolean) =>
@@ -327,8 +334,20 @@ export function CompleteDialog({ id, type, title, leadId, leadName, properties, 
         propertyFeedback: visit && Object.keys(perProp).length ? Object.entries(perProp).map(([propertyId, status]) => ({ propertyId, status })) : undefined,
         next: nextWhen ? { type: nextType, scheduledAt: nextWhen.toISOString() } : undefined,
       }),
-    onSuccess: (r) => {
+    onSuccess: async (r, noShow) => {
       refresh();
+      if (visit && !noShow && ['Very interested', 'Interested'].includes(interest) && !follow) {
+        // Only offer it while they are still before Negotiation.
+        const l = await qc
+          .fetchQuery({ queryKey: ['lead', leadId], queryFn: () => api.get<{ lead: Lead }>(`/leads/${leadId}`), staleTime: 0 })
+          .then((d) => d.lead)
+          .catch(() => null);
+        if (l && OPEN_STAGES.indexOf(l.stage) >= 0 && OPEN_STAGES.indexOf(l.stage) < OPEN_STAGES.indexOf('negotiation')) {
+          toast('Saved');
+          setFollow({ lead: l, needsNext: r.needsNextStep });
+          return;
+        }
+      }
       if (r.needsNextStep && !askNext) {
         setAskNext(true);
         toast('Saved. What happens next?');
@@ -338,6 +357,51 @@ export function CompleteDialog({ id, type, title, leadId, leadName, properties, 
       onClose();
     },
   });
+  const skipFollow = () => {
+    if (follow?.needsNext) {
+      setFollow(null);
+      setAskNext(true);
+      return;
+    }
+    onClose();
+  };
+  if (follow)
+    return (
+      <>
+        <Modal
+          open={!gate}
+          onClose={skipFollow}
+          title={`Move ${follow.lead.name.split(' ')[0]} to Negotiation?`}
+          footer={
+            <>
+              <Button variant="ghost" onClick={skipFollow}>
+                Not now
+              </Button>
+              <Button variant="primary" loading={move.isPending} onClick={() => move.mutate({ lead: follow.lead, to: 'negotiation' }, { onSuccess: skipFollow })}>
+                Move to Negotiation
+              </Button>
+            </>
+          }
+        >
+          <p className="text-sm text-slate-600">
+            <b className="font-semibold text-slate-900">Move {follow.lead.name} to Negotiation?</b> They liked the visit. Right now they are in {STAGE_META[follow.lead.stage].label}.
+          </p>
+        </Modal>
+        {gate && (
+          <MoveDialog
+            lead={follow.lead}
+            {...gate}
+            onClose={() => setGate(null)}
+            onRetry={(extra) =>
+              move.mutateAsync({ lead: follow.lead, to: gate.to, extra }).then(() => {
+                setGate(null);
+                skipFollow();
+              })
+            }
+          />
+        )}
+      </>
+    );
   return (
     <Modal
       open
@@ -587,7 +651,12 @@ composerTabs.push({ key: 'schedule', label: 'Plan next', icon: <CalendarPlus cla
 /** The lead page's next step: what's planned and when, with Reschedule and Done; or a way to plan one. */
 function NextStep({ lead }: { lead: Lead }) {
   const [mode, setMode] = useState<'done' | 'move' | 'plan' | null>(null);
+  const t = useQuery({ queryKey: ['timeline', lead.id], queryFn: () => api.get<{ items: TimelineItem[] }>(`/leads/${lead.id}/timeline`) });
   if (!OPEN_STAGES.includes(lead.stage)) return null;
+  // A visit, call or meeting that is over but has no outcome yet comes first.
+  const waiting = (t.data?.items ?? [])
+    .filter((i) => i.kind === 'activity' && needsOutcome({ type: i.type, status: i.status ?? '', scheduledAt: i.scheduledAt ?? i.at }))
+    .sort((a, b) => +new Date(a.at) - +new Date(b.at))[0];
   const n = lead.nextAction;
   const due = n?.dueAt;
   const kind = n ? ACTIVITY_LABEL[n.type as ActivityType] ?? 'Follow-up' : '';
@@ -596,13 +665,18 @@ function NextStep({ lead }: { lead: Lead }) {
   const late = due ? Math.round((day(new Date()) - day(due)) / 86_400_000) : 0;
   const date = due ? new Date(due).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
   return (
-    <section className={clsx('card flex flex-wrap items-start gap-4 rounded-3xl p-5', lead.overdue && 'ring-1 ring-rose-200')}>
-      <span className={clsx('flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl', lead.overdue ? 'bg-rose-50 text-rose-600' : due ? 'bg-brand-50 text-brand-700' : 'bg-amber-50 text-amber-700')}>
+    <section className={clsx('card flex flex-wrap items-start gap-4 rounded-3xl p-5', waiting ? 'ring-1 ring-amber-300' : lead.overdue && 'ring-1 ring-rose-200')}>
+      <span className={clsx('flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl', waiting ? 'bg-amber-50 text-amber-700' : lead.overdue ? 'bg-rose-50 text-rose-600' : due ? 'bg-brand-50 text-brand-700' : 'bg-amber-50 text-amber-700')}>
         <CalendarClock className="h-5 w-5" />
       </span>
       <div className="min-w-0 flex-1">
         <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">Next step</p>
-        {!n || !due ? (
+        {waiting ? (
+          <p className="mt-0.5 text-base font-semibold text-amber-800">
+            Record the outcome of the {new Date(waiting.at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} {(ACTIVITY_LABEL[waiting.type as ActivityType] ?? 'visit').toLowerCase()}
+            {waiting.type === 'site_visit' && waiting.properties?.[0] ? ` to ${waiting.properties[0].title}` : ''}
+          </p>
+        ) : !n || !due ? (
           <p className="mt-0.5 text-base font-semibold text-amber-800">No follow-up planned</p>
         ) : lead.overdue ? (
           <p className="mt-0.5 text-base font-semibold text-rose-700">
@@ -613,11 +687,14 @@ function NextStep({ lead }: { lead: Lead }) {
             {kind} {late === 0 ? 'today' : `on ${date}`} at {formatTime(due)}
           </p>
         )}
-        {n?.title && <p className="mt-2 inline-flex max-w-full rounded-xl bg-slate-100 px-3 py-1.5 text-sm text-slate-700">{n.title}</p>}
-        {!n && <p className="mt-1 text-sm text-slate-500">Every open lead needs a next step. Plan a call, visit or meeting.</p>}
+        {waiting && <p className="mt-1 text-sm text-slate-500">It is over, so write down how it went. That also decides what happens next.</p>}
+        {!waiting && n?.title && <p className="mt-2 inline-flex max-w-full rounded-xl bg-slate-100 px-3 py-1.5 text-sm text-slate-700">{n.title}</p>}
+        {!n && !waiting && <p className="mt-1 text-sm text-slate-500">Every open lead needs a next step. Plan a call, visit or meeting.</p>}
       </div>
       <div className="flex shrink-0 gap-2">
-        {n ? (
+        {waiting ? (
+          <RecordOutcomeButton item={{ id: waiting.id, type: waiting.type as ActivityType, title: waiting.title, lead: { id: lead.id, name: lead.name, phone: lead.phone, stage: lead.stage }, properties: waiting.properties ?? [] }} />
+        ) : n ? (
           <>
             <Button size="sm" icon={<Clock className="h-3.5 w-3.5" />} onClick={() => setMode('move')}>
               Reschedule
@@ -646,6 +723,8 @@ function SiteVisits({ lead }: { lead: Lead }) {
   const visits = (t.data?.items ?? []).filter((i) => i.kind === 'activity' && i.type === 'site_visit' && i.status !== 'cancelled');
   const canBook = OPEN_STAGES.includes(lead.stage);
   if (!visits.length && !canBook) return null;
+  const result = (v: TimelineItem) => (v.status === 'missed' ? 'No-show' : v.status === 'done' ? v.feedback?.interest ?? (v.outcome && v.outcome !== 'Visited' ? v.outcome : null) : null);
+  const over = (v: TimelineItem) => needsOutcome({ type: v.type, status: v.status ?? '', scheduledAt: v.scheduledAt ?? v.at });
   return (
     <div className="border-t border-slate-100 px-5 py-4">
       <div className="mb-2 flex items-center justify-between gap-2">
@@ -674,9 +753,19 @@ function SiteVisits({ lead }: { lead: Lead }) {
                   <span className="truncate font-medium text-slate-800">{v.title}</span>
                 )}
                 <span className="shrink-0 text-slate-500">
-                  · {new Date(v.at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} · {v.status === 'planned' ? 'Planned' : v.status === 'done' ? 'Done' : 'Missed'}
+                  · {new Date(v.at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} · {v.status === 'planned' ? (over(v) ? 'Over' : 'Planned') : v.status === 'done' ? 'Done' : 'Missed'}
                 </span>
               </p>
+              {(result(v) || over(v)) && (
+                <p className="ml-3 mt-1 flex flex-wrap items-center gap-1.5">
+                  {result(v) && (
+                    <span className={clsx('rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset', v.status === 'missed' ? 'bg-rose-50 text-rose-700 ring-rose-600/15' : result(v) === 'Not interested' ? 'bg-slate-100 text-slate-600 ring-slate-500/10' : 'bg-emerald-50 text-emerald-700 ring-emerald-600/15')}>{result(v)}</span>
+                  )}
+                  {over(v) && lead.id && (
+                    <RecordOutcomeButton size="sm" item={{ id: v.id, type: v.type as ActivityType, title: v.title, lead: { id: lead.id, name: lead.name, phone: lead.phone, stage: lead.stage }, properties: v.properties ?? [] }} />
+                  )}
+                </p>
+              )}
               {(v.feedback?.liked || v.body) && <p className="ml-3 mt-0.5 line-clamp-2 text-xs text-slate-500">“{v.feedback?.liked ?? v.body}”</p>}
             </li>
           ))}
