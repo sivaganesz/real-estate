@@ -1,40 +1,21 @@
 {
-  "name": "real-estate",
+  "name": "estate-os",
   "private": true,
+  "version": "0.1.0",
   "type": "module",
-  "description": "AI-powered real estate management platform (monorepo)",
   "packageManager": "pnpm@12.9.1",
+  "scripts": {
+    "dev": "pnpm --parallel --filter ./apps/* dev",
+    "seed": "pnpm --filter @estate/api seed",
+    "test": "pnpm --filter @estate/api test",
+    "typecheck": "pnpm -r typecheck",
+    "build": "pnpm --filter @estate/web build",
+    "e2e": "playwright test"
+  },
   "engines": {
     "node": ">=22"
   },
-  "scripts": {
-    "dev": "pnpm --parallel --filter \"./apps/*\" dev",
-    "dev:api": "pnpm --filter @real-estate/api dev",
-    "dev:admin": "pnpm --filter @real-estate/admin dev",
-    "build": "pnpm -r build",
-    "lint": "eslint .",
-    "lint:fix": "eslint . --fix",
-    "typecheck": "pnpm -r typecheck",
-    "test": "pnpm -r test",
-    "format": "prettier --write .",
-    "format:check": "prettier --check .",
-    "db:up": "docker compose up -d mongo",
-    "db:down": "docker compose down",
-    "migrate": "pnpm --filter @real-estate/api migrate",
-    "db:reset-catalogue": "pnpm --filter @real-estate/api db:reset-catalogue",
-    "seed:demo": "pnpm --filter @real-estate/api seed:demo"
-  },
   "devDependencies": {
-    "@eslint/js": "^10.0.1",
-    "@types/node": "^26.6.6",
-    "eslint": "^10.14.0",
-    "eslint-config-prettier": "^10.1.8",
-    "eslint-plugin-react-hooks": "^7.1.1",
-    "eslint-plugin-react-refresh": "^0.5.7",
-    "globals": "^17.14.0",
-    "prettier": "^3.9.10",
-    "typescript": "~6.0.3",
-    "typescript-eslint": "^8.72.2",
-    "vitest": "^5.1.0"
+    "@playwright/test": "1.49.1"
   }
 }

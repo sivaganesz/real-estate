@@ -1,42 +1,48 @@
-import type { PageMeta } from '@real-estate/shared';
-import type { Response } from 'express';
-import { badRequest } from './errors';
+import type { NextFunction, Request, Response } from 'express';
+import { ZodError, type ZodTypeAny, type z } from 'zod';
 
-/** { data } response (TRD §5.2). */
-export function sendData<T>(res: Response, data: T, status = 200): void {
-  res.status(status).json({ data });
-}
-
-/** { data: [...], meta } list response. */
-export function sendList<T>(res: Response, items: T[], meta: PageMeta): void {
-  res.json({ data: items, meta });
-}
-
-export function pageMeta(total: number, page: number, limit: number): PageMeta {
-  return { page, limit, total, totalPages: Math.ceil(total / limit) };
-}
-
-/** Number of documents to skip for a page. */
-export function pageSkip(page: number, limit: number): number {
-  return (page - 1) * limit;
-}
-
-/**
- * Turns "?sort=-createdAt" into a MongoDB sort object. Only fields in `allowed` can be
- * used, so clients can't sort by unindexed or private fields.
- */
-export function parseSort(
-  sort: string | undefined,
-  allowed: readonly string[],
-  fallback: Record<string, 1 | -1>,
-): Record<string, 1 | -1> {
-  if (!sort) return fallback;
-  const descending = sort.startsWith('-');
-  const field = descending ? sort.slice(1) : sort;
-  if (!allowed.includes(field)) {
-    throw badRequest(`Sorting by "${field}" is not supported`, [
-      { path: 'query.sort', message: `Allowed: ${allowed.join(', ')}` },
-    ]);
+export class HttpError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+    public details?: unknown,
+  ) {
+    super(message);
   }
-  return { [field]: descending ? -1 : 1 };
+}
+
+export const notFound = (what = 'Record') => new HttpError(404, `${what} not found`);
+export const forbidden = (msg = 'You do not have access to this') => new HttpError(403, msg);
+export const badRequest = (msg: string, details?: unknown) => new HttpError(400, msg, details);
+
+export function parse<S extends ZodTypeAny>(schema: S, data: unknown): z.infer<S> {
+  const r = schema.safeParse(data);
+  if (!r.success) {
+    const fields = r.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message }));
+    const first = fields[0];
+    throw new HttpError(400, first ? `${first.path || 'Input'}: ${first.message}` : 'Invalid input', { fields });
+  }
+  return r.data;
+}
+
+export function errorHandler(err: unknown, _req: Request, res: Response, _next: NextFunction) {
+  if (err instanceof HttpError) {
+    res.status(err.status).json({ error: err.message, details: err.details });
+    return;
+  }
+  if (err instanceof ZodError) {
+    res.status(400).json({ error: 'Invalid input', details: err.issues });
+    return;
+  }
+  const e = err as { name?: string; message?: string; code?: number };
+  if (e?.name === 'CastError') {
+    res.status(404).json({ error: 'Record not found' });
+    return;
+  }
+  if (e?.code === 11000) {
+    res.status(409).json({ error: 'A record with the same value already exists' });
+    return;
+  }
+  console.error(err);
+  res.status(500).json({ error: 'Something went wrong on our side. Please try again.' });
 }

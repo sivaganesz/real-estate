@@ -1,87 +1,46 @@
-# Real Estate Platform
+# EstateOS
 
-AI-powered real estate management platform: an **Admin Portal** for properties, users and appointments, an **AI agent** (Perfox) that answers property questions and books site visits through our MCP tools, and later a **Public Website**.
+Real-estate sales and inventory, built around each person's day and an AI assistant that does the busywork.
 
-- Product requirements: [docs/PRD.md](docs/PRD.md)
-- Technical design: [docs/TRD.md](docs/TRD.md)
-- Development checklist: [docs/DEVELOPMENT-CHECKLIST.md](docs/DEVELOPMENT-CHECKLIST.md)
-- Wireframes: [docs/wireframes/](docs/wireframes/)
-
-## Tech stack
-
-| Part         | Technology                                           |
-| ------------ | ---------------------------------------------------- |
-| Admin portal | React + Vite + TypeScript, Tailwind CSS, shadcn/ui   |
-| API          | Node.js + Express + TypeScript, Zod, OpenAPI/Swagger |
-| Database     | MongoDB (Mongoose)                                   |
-| Files        | Local server storage (`apps/api/uploads/`)           |
-| Email        | Resend (swappable email module)                      |
-| AI agent     | Perfox (connects to our MCP server)                  |
-| Monorepo     | pnpm workspaces                                      |
-
-## Repository structure
-
-```
-apps/
-  api/        Express API + MCP server
-  admin/      Admin portal (React + Vite)
-  web/        Public website (later phase)
-packages/
-  shared/     Roles, permissions, schemas and formatters shared by API and apps
-docs/         PRD, TRD, checklist, wireframes
-```
-
-## Prerequisites
-
-- Node.js 22 (see `.nvmrc`)
-- pnpm (version pinned in `package.json` → `packageManager`)
-- Docker (for the local MongoDB)
-
-## Getting started
+## Run it
 
 ```bash
-# 1. Install dependencies
-pnpm install
-
-# 2. Start MongoDB locally (Docker, host port 27018, so it never clashes with an
-#    installed MongoDB on the default port 27017)
-pnpm db:up
-
-# 3. Create the API environment file, then fill in the JWT secrets and SEED_SUPERADMIN_* values
-cp apps/api/.env.example apps/api/.env
-
-# 4. Create the first Super Admin and default company settings (safe to run again)
-pnpm --filter @real-estate/api seed
-
-# 5. Start the apps
-pnpm dev:api          # API on http://localhost:4000
-pnpm dev:admin        # admin portal on http://localhost:5173
+pnpm install          # also downloads an embedded MongoDB the first time
+cp .env.example apps/api/.env   # optional: add GEMINI_API_KEY
+pnpm dev              # API on :4000, web on http://localhost:5173
 ```
 
-Open the admin portal at `http://localhost:5173` and sign in with the `SEED_SUPERADMIN_*` email and password. In development the admin app proxies `/api` and `/uploads` to the API, so no extra configuration is needed (see `apps/admin/.env.example`).
+No database setup is needed: without `MONGODB_URI` the API starts an embedded MongoDB (data kept in `.data/mongo`) and seeds demo data on first run.
 
-Once the API is running:
+Demo sign-ins (password `demo1234`):
 
-- `http://localhost:4000/health`: API and database status
-- `http://localhost:4000/api/docs`: Swagger UI (the raw spec is at `/api/openapi.json`)
+| Role | Email |
+|---|---|
+| Admin | admin@estate.test |
+| Sales manager | manager@estate.test |
+| Sales executive | priya@estate.test, arun@estate.test, divya@estate.test |
 
-In local development `EMAIL_PROVIDER=console` prints emails to the API log instead of sending them. Uploaded files are stored in `apps/api/uploads/` (git-ignored).
+`pnpm seed` resets the database to the demo data.
 
-## Scripts (run from the repository root)
+**Switch role:** signed in as any demo account, the profile menu has *Switch role* to jump straight into another demo account's view (Admin, Sales manager, each Sales executive). It only works between the demo accounts, is on outside production, and in production only with `ROLE_SWITCH=1` on the API.
 
-| Script                              | What it does                             |
-| ----------------------------------- | ---------------------------------------- |
-| `pnpm dev`                          | Start all apps in development mode       |
-| `pnpm dev:api` / `pnpm dev:admin`   | Start one app                            |
-| `pnpm build`                        | Build every package                      |
-| `pnpm lint` / `pnpm lint:fix`       | Check / fix code with ESLint             |
-| `pnpm format` / `pnpm format:check` | Format / check formatting with Prettier  |
-| `pnpm typecheck`                    | Type-check every package                 |
-| `pnpm test`                         | Run all tests                            |
-| `pnpm db:up` / `pnpm db:down`       | Start / stop the local MongoDB container |
+## AI
 
-## Development rules
+Set `GEMINI_API_KEY` in `apps/api/.env` to use Google Gemini (`gemini-2.5-flash` by default; change it with `GEMINI_MODEL`, since Google renames Flash models often). Without a key the assistant runs in a clearly labelled offline mode that understands common requests.
 
-- Work phase by phase as listed in the development checklist; each phase is demoed before the next starts.
-- Keep it simple: no background workers, queues, cron jobs or data-sync processes.
-- Branch from `main`. Commits and pushes happen only after the project owner approves them.
+## Checks
+
+```bash
+pnpm test        # API tests against an in-memory MongoDB
+pnpm e2e         # Playwright journeys on desktop and phone; runs its own API (:4190) and web (:5190)
+pnpm typecheck
+pnpm build
+```
+
+## Status
+
+Where the build stands, and what's waiting on the owner: [STATUS.md](STATUS.md).
+
+## Docs
+
+Product and UX decisions, one file per phase, in [`docs/`](docs/).
