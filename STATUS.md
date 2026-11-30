@@ -25,6 +25,16 @@ Last updated: 2026-11-27 (with a Next up checklist)
 
 ## Done since last update
 
+**Demo journey fixes** (branch `feat/v2-ui-gaps`, not committed or pushed yet; the gap report's top 10)
+
+- Managers use the top navbar like executives; admin keeps the sidebar.
+- Executive Today: a ranked *Your priorities* list (new leads first, then visits and calls waiting for an outcome, overdue, today, no next step), each with a reason chip and Call / WhatsApp / Record outcome / Done. The headline counts today, new leads and overdue and says where to start.
+- *Record outcome* wherever a planned visit, call or meeting is over: Today, Calendar (*Waiting for outcome* tile and list) and the lead page (*Next step* card, site visits).
+- Manager Today: *Waiting for an owner* queue with *Assign to <fewest open leads>*, team visits and meetings with "No outcome yet", latest bookings. Admin Today: an unassigned-leads alert and latest bookings.
+- Leads: owner on every row, an *Unassigned* tab (`?tab=unassigned`), quick Assign on rows and a Reassign button on the lead page.
+- Dragging a lead to Booked offers *Open the deal*; a good visit outcome offers *Move to Negotiation?* (the property gate still applies).
+- Rules in `packages/shared/src/today.ts` (tested in `apps/api/test/todayRules.test.ts`); shared pieces in `components/WorkBits.tsx`; a full demo journey in `e2e/journeys.spec.ts`.
+
 **Property page** (`99df1d2`, `3da0739`, `98f51b8`, `04eb266`)
 
 - Header with key facts per type, five tabs, an adaptive photo collage with a viewer, and a details card with the description (clamped, Expand) and collapsible type sections.
@@ -149,6 +159,7 @@ A running checklist: ticked when done, new items added as they come up, updated 
 
 **Done**
 
+- [x] Top 10 demo journey fixes from the v2 vs v3 gap report (branch `feat/v2-ui-gaps`, uncommitted)
 - [x] Deals, Calendar and Settings redesign (`53e687a`, not pushed yet)
 - [x] AI handoff: `AGENTS.md` extended (UI patterns, shared pieces, slots, colours, gotchas, how to work with you), feature docs 01, 03, 04, 05 and 07 refreshed, new [09-ui-patterns.md](docs/09-ui-patterns.md) with screenshots, and a `GEMINI.md` pointer
 

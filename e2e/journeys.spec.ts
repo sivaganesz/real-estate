@@ -19,7 +19,7 @@ test.describe('sales executive', () => {
   test('starts the day on Today and works a new lead @phone', async ({ page }) => {
     await signIn(page, 'Sales executive');
     await expect(page.getByText('Your day')).toBeVisible();
-    await expect(page.getByText('Follow-ups')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Your priorities' })).toBeVisible();
     // Executives don't load properties or manage settings.
     await expect(page.getByRole('link', { name: 'Settings' })).toHaveCount(0);
 
@@ -63,6 +63,8 @@ test.describe('sales executive', () => {
     await page.getByRole('button', { name: 'Tomorrow 5 pm' }).click();
     await page.getByRole('button', { name: 'Book it', exact: true }).click();
     await expect(page.getByText(/Meeting with Usha booked for Tomorrow/)).toBeVisible();
+    // On a Sunday, tomorrow is in next week's grid.
+    if (new Date().getDay() === 0) await page.getByRole('button', { name: 'Next week' }).click();
     await expect(page.getByText('Usha Rani').first()).toBeVisible();
   });
 
@@ -181,7 +183,8 @@ test.describe('sales manager', () => {
 test.describe('assistant (offline mode)', () => {
   test('answers business questions with the records behind them @phone', async ({ page }) => {
     await signIn(page, 'Sales manager');
-    await page.getByRole('button', { name: 'Assistant' }).click();
+    // Managers have the top navbar: "Ask anything" on desktop, the Assistant button on phones.
+    await page.getByRole('button', { name: /^(Assistant|Ask anything)$/ }).filter({ visible: true }).first().click();
     const box = page.getByPlaceholder('Ask, search or tell me what to do…');
     await box.fill('Which projects have low inventory movement?');
     await box.press('Enter');
@@ -257,5 +260,90 @@ test.describe('projects', () => {
     await page.getByRole('button', { name: 'Start negotiation' }).click();
     await expect(page.getByText('Negotiating').first()).toBeVisible();
     await expect(page.getByText(/Customer: Mohammed Irfan/)).toBeVisible();
+  });
+});
+
+test.describe('end-to-end demo journey', () => {
+  test('new lead → manager assigns from Today → top of Your priorities → visit outcome → Negotiation → booking → Latest bookings', async ({ browser }) => {
+    test.setTimeout(180_000);
+    const stamp = String(Date.now()).slice(-5);
+    const name = `Kiran Demo${stamp}`;
+    const phone = `98${stamp}321`.slice(0, 10);
+
+    // 1. A new lead comes in, left without an owner.
+    const manager = await browser.newPage();
+    await signIn(manager, 'Sales manager');
+    await manager.getByRole('button', { name: 'New lead' }).first().click();
+    await manager.getByPlaceholder('98400 12345').fill(phone);
+    await manager.getByLabel('Name').fill(name);
+    await manager.getByRole('button', { name: 'Add lead' }).click();
+    await expect(manager).toHaveURL(/\/leads\//);
+
+    // 2. The manager assigns it from the queue on Today.
+    await manager.goto('/');
+    await expect(manager.getByText('Waiting for an owner')).toBeVisible();
+    await manager.getByRole('button', { name: `Choose who gets ${name}` }).click();
+    await manager.getByRole('menuitem', { name: /Priya Sundar/ }).click();
+    await expect(manager.getByText(/Kiran assigned to Priya/)).toBeVisible();
+    const lead = (await (await manager.request.get(`/api/leads?q=${encodeURIComponent(name)}`)).json()).items[0];
+    expect(lead.ownerName).toBe('Priya Sundar');
+
+    // 3. The executive sees it first in Your priorities, not called yet.
+    const exec = await browser.newPage();
+    await signIn(exec, 'Sales executive');
+    const firstRow = exec.getByTestId('priority-row').first();
+    await expect(firstRow).toContainText(name);
+    await expect(firstRow).toContainText('Not called yet');
+
+    // 4. Call and qualify.
+    await firstRow.getByRole('link', { name, exact: true }).click();
+    await expect(exec.getByRole('heading', { name })).toBeVisible();
+    await exec.getByRole('group', { name: 'What to log' }).getByRole('button', { name: 'Call', exact: true }).click();
+    await exec.getByRole('button', { name: 'Interested', exact: true }).first().click();
+    await exec.getByPlaceholder(/What did you talk about/).fill('Wants a 3 BHK in Chennai, up to 90 lakhs');
+    await exec.getByRole('button', { name: 'Log', exact: true }).click();
+    await expect(exec.getByText('Logged', { exact: true })).toBeVisible();
+    // Setup through the API: the requirement, and a short site visit that has just ended
+    // (a browser test can't wait for time to pass).
+    expect((await exec.request.patch(`/api/leads/${lead.id}`, { data: { requirement: { types: ['apartment'], city: 'Chennai', budgetMax: 9_000_000, bedrooms: 3 } } })).ok()).toBe(true);
+    const property = (await (await exec.request.get('/api/properties?availability=available&limit=1')).json()).items[0];
+    const visit = await exec.request.post('/api/activities', {
+      data: { leadId: lead.id, type: 'site_visit', scheduledAt: new Date(Date.now() - 14 * 60_000).toISOString(), durationMin: 5, propertyIds: [property.id], force: true },
+    });
+    expect(visit.ok()).toBe(true);
+
+    // 5. Time has passed: the lead page asks for the outcome.
+    await exec.reload();
+    await expect(exec.getByText(/Record the outcome of the/)).toBeVisible();
+    await exec.getByRole('button', { name: 'Record outcome' }).first().click();
+    await exec.getByRole('button', { name: 'Very interested', exact: true }).click();
+    await exec.getByRole('button', { name: 'Save', exact: true }).click();
+
+    // 6. A good visit suggests the next stage; the property gate still applies.
+    await exec.getByRole('button', { name: 'Move to Negotiation' }).click();
+    const pick = exec.getByRole('dialog').getByRole('button').filter({ hasText: property.title });
+    if (await pick.first().isVisible({ timeout: 3_000 }).catch(() => false)) await pick.first().click();
+    await expect(exec.getByRole('button', { name: 'Negotiation, current stage' })).toBeVisible();
+
+    // 7. Moving the card to Booked on the board opens the deal instead of a dead end.
+    await exec.goto('/leads?view=board');
+    await exec.getByLabel(`Move ${name} to another stage`).selectOption('booked');
+    await exec.getByRole('button', { name: 'Open the deal' }).click();
+    await expect(exec.getByText(property.title).last()).toBeVisible();
+
+    // 8. The booking itself (Deals flow, unchanged): agree the price, send the booking, the manager confirms.
+    const deal = (await (await exec.request.get(`/api/deals?lead=${lead.id}`)).json()).items[0];
+    expect((await exec.request.post(`/api/deals/${deal.id}/price`, { data: { price: deal.listPrice } })).ok()).toBe(true);
+    expect((await exec.request.post(`/api/deals/${deal.id}/booking-request`, { data: { amount: 200_000, mode: 'Cheque' } })).ok()).toBe(true);
+    expect((await manager.request.post(`/api/deals/${deal.id}/book`, { data: {} })).ok()).toBe(true);
+
+    // 9. Manager and admin see it in Latest bookings on Today.
+    await manager.goto('/');
+    await expect(manager.getByText('Latest bookings')).toBeVisible();
+    await expect(manager.getByRole('link', { name: new RegExp(name) })).toBeVisible();
+    const admin = await browser.newPage();
+    await signIn(admin, 'Admin');
+    await expect(admin.getByText('Latest bookings')).toBeVisible();
+    await expect(admin.getByRole('link', { name: new RegExp(name) })).toBeVisible();
   });
 });

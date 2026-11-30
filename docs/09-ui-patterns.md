@@ -33,7 +33,7 @@ Most pages follow the same three layers:
 | Properties | `pages/Properties.tsx`, `PropertyList.tsx`, `ProjectsTab.tsx` | Shared search row, status tabs with filters, table or grid |
 | Property page | `pages/PropertyDetail.tsx`, `components/property/*` | Collage, five tabs, neighbourhood explorer |
 | Settings | `pages/Settings.tsx` | Tiles, team, approval ladder, permissions table |
-| Today | `pages/Today.tsx` picks `TodayExec`, `TodayManager` or `TodayAdmin`; tiles in `components/Bento.tsx` | Bento tiles; greets by first name |
+| Today | `pages/Today.tsx` picks `TodayExec`, `TodayManager` or `TodayAdmin`; tiles in `components/Bento.tsx`, `Priorities.tsx` (executive), `TeamToday.tsx` (manager, admin) | Bento tiles; greets by first name; the "what to do now" list comes right after the hero on phones |
 
 ![Pipeline](images/leads-pipeline.png)
 
@@ -56,6 +56,8 @@ Most pages follow the same three layers:
 | `ScoreRing`, `BAND_STYLE`, `StageLabel`, `STAGE_DOT`, `budgetText`, `whatAndWhere`, `shortDate`, `daysFromToday`, `matchTone` | `components/leadBits.tsx` | Anything that shows a lead |
 | `StepTrack`, `PriceTrack`, `NextStepNote` | `components/DealSteps.tsx` | Anything that shows a deal |
 | `Tile`, `TileHead`, `DayHeadline`, `greeting()`, the dashboard tiles | `components/Bento.tsx` | Today dashboards |
+| `ReasonChip`, `OwnerChip`, `AssignControl` (+ `useAssign`, `useAssignees`), `RecordOutcomeButton`, `LatestBookings` | `components/WorkBits.tsx` | Why a row is on a list, who owns a lead, assigning, recording a visit or call outcome, the latest bookings |
+| `needsOutcome`, `rankPriorities`, `dayHeadline`, reason text | `@estate/shared` (`today.ts`) | The rules behind the Today lists, Calendar and the lead page |
 | `useConfirm()`, `useToast()` | `components/confirm.tsx`, `components/toast.tsx` | Never the browser's alert, confirm or prompt |
 
 The small page `Tile` (icon, label, number, hint, corner circle) is copied in
