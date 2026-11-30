@@ -5,6 +5,8 @@ import { AlertTriangle, FileSpreadsheet, Settings, Sparkles } from 'lucide-react
 import { ROLE_LABEL, formatINR, relativeDay, type Role } from '@estate/shared';
 import { api } from '../lib/api';
 import { ApprovalsTile, AskButton, DayHeadline, FunnelTile, MoneyStats, ProjectPace, TeamTile, Tile, TileHead, TileLink, lastSeen, useDealSummary, useWaiting } from '../components/Bento';
+import { LatestBookings } from '../components/WorkBits';
+import { UnassignedAlert } from '../components/TeamToday';
 import { useAssistantPage } from '../ai/assistant';
 
 type Overview = {
@@ -81,6 +83,8 @@ export function TodayAdmin() {
         }
       />
 
+      <UnassignedAlert />
+
       <div className="grid gap-4 lg:grid-cols-12">
         <BusinessPulse o={o.data} className="lg:col-span-5" />
         <ApprovalsTile adminFirst className="lg:col-span-4" />
@@ -124,6 +128,7 @@ function BusinessPulse({ o, className }: { o?: Overview; className?: string }) {
           </span>
         </div>
       </div>
+      <LatestBookings dark limit={3} className="mt-5" />
     </section>
   );
 }

@@ -2,13 +2,15 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import clsx from 'clsx';
-import { UserPlus, Users } from 'lucide-react';
+import { UserPlus } from 'lucide-react';
 import { ACTIVITY_LABEL, STAGE_META, formatINR, formatTime, relativeDay } from '@estate/shared';
 import { api } from '../lib/api';
 import type { Lead } from '../lib/leads';
 import type { AgendaItem } from '../features/activities';
 import { NewLead } from '../components/NewLead';
 import { ApprovalsTile, AskButton, DayHeadline, FunnelTile, MoneyStats, ProjectsTile, TeamTile, Tile, TileHead, needsHand, useDealSummary, useTeam, useWaiting } from '../components/Bento';
+import { LatestBookings } from '../components/WorkBits';
+import { TeamVisits, UnassignedQueue } from '../components/TeamToday';
 import { useAssistantPage } from '../ai/assistant';
 
 type Day = {
@@ -36,10 +38,6 @@ export function TodayManager() {
   });
   const team = useTeam();
   const waiting = useWaiting();
-  const unassigned = useQuery({
-    queryKey: ['leads', 'unassigned-count'],
-    queryFn: () => api.get<{ total: number }>('/leads?ownerId=none&open=true&limit=1'),
-  });
 
   const help = team.data ? needsHand(team.data.team, team.data.overdue) : [];
   const decisions = (waiting.data?.approvals.length ?? 0) + (waiting.data?.bookings.length ?? 0);
@@ -61,15 +59,19 @@ export function TodayManager() {
       />
 
       <div className="grid gap-4 lg:grid-cols-12">
-        <TeamPulse d={day.data} help={help} unassigned={unassigned.data?.total ?? 0} className="lg:col-span-5" />
-        <ApprovalsTile className="lg:col-span-4" />
-        <MoneyTile className="lg:col-span-3" />
+        <TeamPulse d={day.data} help={help} className="lg:col-span-5" />
+        <UnassignedQueue className="order-first lg:order-none lg:col-span-7" />
 
+        <TeamVisits items={[...(day.data?.overdue ?? []), ...(day.data?.today ?? [])]} loading={day.isLoading} className="order-first lg:order-none lg:col-span-7" />
+        <ApprovalsTile className="order-first lg:order-none lg:col-span-5" />
+
+        <MoneyTile className="lg:col-span-5" />
         <Attention d={day.data} className="lg:col-span-7" />
-        <FunnelTile className="lg:col-span-5" />
 
         <TeamTile className="lg:col-span-7" />
-        <ProjectsTile className="lg:col-span-5" />
+        <FunnelTile className="lg:col-span-5" />
+
+        <ProjectsTile className="lg:col-span-12" />
       </div>
       <NewLead open={adding} onClose={() => setAdding(false)} />
     </div>
@@ -77,7 +79,7 @@ export function TodayManager() {
 }
 
 /** The team's day in one tile: follow-ups done vs planned, and who to check on first. */
-function TeamPulse({ d, help, unassigned, className }: { d?: Day; help: ReturnType<typeof needsHand>; unassigned: number; className?: string }) {
+function TeamPulse({ d, help, className }: { d?: Day; help: ReturnType<typeof needsHand>; className?: string }) {
   const planned = (d?.today.length ?? 0) + (d?.overdue.length ?? 0);
   const done = d?.doneToday ?? 0;
   const total = Math.max(1, planned + done);
@@ -109,15 +111,6 @@ function TeamPulse({ d, help, unassigned, className }: { d?: Day; help: ReturnTy
           </Link>
         ))}
         {!help.length && d && <p className="rounded-2xl bg-white/10 p-3 text-sm text-white/80">Nobody is behind. A good day to coach on the funnel's weakest step.</p>}
-        {unassigned > 0 && (
-          <Link to="/leads?owner=none" className="flex items-center gap-3 rounded-2xl bg-lime-300 p-3 text-brand-900 transition hover:bg-lime-200">
-            <Users className="h-5 w-5 shrink-0" />
-            <span className="flex-1 text-sm font-medium">
-              {unassigned} new lead{unassigned === 1 ? '' : 's'} waiting for an owner
-            </span>
-            <span className="text-xs font-semibold">Assign →</span>
-          </Link>
-        )}
       </div>
     </section>
   );
@@ -133,6 +126,7 @@ function MoneyTile({ className }: { className?: string }) {
       <div className="mt-5 border-t border-slate-100 pt-4">
         <MoneyStats />
       </div>
+      <LatestBookings limit={3} className="mt-5 border-t border-slate-100 pt-4" />
     </Tile>
   );
 }
