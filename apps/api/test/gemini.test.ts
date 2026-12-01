@@ -100,6 +100,18 @@ describe('assistant on Gemini', () => {
     expect(sent.config.responseMimeType).toBe('application/json');
   });
 
+  it('reads a pasted enquiry with Gemini: name and source from the AI, the number exactly as written', async () => {
+    const manager = await login(app, EMAIL.manager);
+    script.replies.push({ text: JSON.stringify({ name: 'Meena Iyer', phone: '9841000000', email: null, source: 'whatsapp' }) });
+    script.replies.push({
+      text: JSON.stringify({ purpose: 'sale', types: ['villa'], budgetMin: null, budgetMax: 15_000_000, city: 'Chennai', localities: ['Medavakkam'], bedrooms: 3, areaMin: null, mustHaves: [], timeline: 'immediate', financing: 'own_funds', intent: 'own_use', notes: null }),
+    });
+    const r = await manager.post('/api/leads/parse-enquiry').send({ text: 'Meena from WhatsApp, 98410 12345 — wants a 3 BHK villa in Medavakkam under 1.5 Cr, paying cash, ready now' });
+    expect(r.body.mode).toBe('gemini');
+    expect(r.body.contact).toEqual({ name: 'Meena Iyer', phone: '98410 12345', source: 'whatsapp' });
+    expect(r.body.requirement).toMatchObject({ types: ['villa'], budgetMax: 15_000_000, bedrooms: 3, timeline: 'immediate', financing: 'own_funds' });
+  });
+
   it('falls back to rules when Gemini returns something unusable', async () => {
     const manager = await login(app, EMAIL.manager);
     script.replies.push({ text: 'not json' });
