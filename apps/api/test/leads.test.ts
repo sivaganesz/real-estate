@@ -57,6 +57,20 @@ describe('customers and leads', () => {
     expect(r.body.requirement.mustHaves).toEqual(expect.arrayContaining(['East Facing', 'Gated community']));
   });
 
+  it('reads a pasted enquiry into the Add lead form: contact details and requirement', async () => {
+    const r = await priya.post('/api/leads/parse-enquiry').send({
+      text: 'Hi, this is Karthik Raman, 98410 55662, karthik.r@example.com. Saw your ad on 99acres. Looking for a 3 BHK apartment in Porur, budget 80-95 lakhs, home loan, want to move in 3 months.',
+    });
+    expect(r.status).toBe(200);
+    expect(r.body.mode).toBe('offline');
+    expect(r.body.contact).toEqual({ name: 'Karthik Raman', phone: '98410 55662', email: 'karthik.r@example.com', source: 'portal' });
+    expect(r.body.requirement).toMatchObject({ bedrooms: 3, budgetMin: 8_000_000, budgetMax: 9_500_000, financing: 'loan', timeline: '3_months' });
+    expect(r.body.requirement.localities).toContain('Porur');
+    // Nothing stated, nothing filled; too-short text is refused.
+    expect((await priya.post('/api/leads/parse-enquiry').send({ text: 'call back pls' })).body.contact).toEqual({});
+    expect((await priya.post('/api/leads/parse-enquiry').send({ text: 'hi' })).status).toBe(400);
+  });
+
   it('managers assign and can spread unassigned leads evenly', async () => {
     const unassigned = (await manager.get('/api/leads?ownerId=none&open=true')).body;
     expect(unassigned.total).toBeGreaterThanOrEqual(4);

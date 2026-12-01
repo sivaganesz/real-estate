@@ -19,6 +19,7 @@ import {
   updateLead,
 } from '../../services/leads';
 import { parseRequirement } from '../../ai/requirement';
+import { parseEnquiry } from '../../ai/enquiry';
 
 export const leadsRouter = Router();
 
@@ -68,6 +69,12 @@ leadsRouter.get('/lookup', async (req, res) => {
 leadsRouter.post('/parse-requirement', async (req, res) => {
   const { text } = parse(z.object({ text: z.string().min(3).max(2000) }), req.body);
   res.json(await parseRequirement(text));
+});
+
+/** A pasted WhatsApp message, call note or portal enquiry, read into the Add lead form (contact details and requirement). */
+leadsRouter.post('/parse-enquiry', async (req, res) => {
+  const { text } = parse(z.object({ text: z.string().trim().min(3).max(4000) }), req.body);
+  res.json(await parseEnquiry(text));
 });
 
 leadsRouter.post('/', async (req, res) => {

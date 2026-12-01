@@ -27,8 +27,9 @@
 ## 3. Journeys
 
 - **Executive: phone rings.**
-  1. **New lead**, then type the number. If they're known, the app says so and switches to "Add as a new enquiry".
-  2. Otherwise add a name, the source and what they said, then **Understand**. The requirement is filled in; check it and add the lead.
+  1. **New lead** opens the 3-step *Add lead* sheet. Paste the WhatsApp message, call notes or portal enquiry and press **Fill the form**: the name, number, e-mail, source and requirement are filled in and marked *AI*.
+  2. Check each step (Who · What they want · Budget and readiness), or fill them by hand. **Save lead** works from any step once the name, number and source are in.
+  3. If the number is already a customer, the app says so and Save becomes **Add as a new enquiry**.
 - **Executive: after a call.** On the customer page, **Log a call**: pick the outcome chip, note what was said, save.
   - The stage moves itself (New → Contacted after a real conversation; → Qualified once budget, location and type are known).
   - The history shows each step, including "via assistant" when the AI did it.
@@ -45,7 +46,12 @@
   - **Tabs:** Active, Hot leads, Investors, HNI, Closed / Lost. Open leads are grouped by when the follow-up is due.
   - **Rows:** score ring, name, what and where, budget and buyer type, next step. Call, WhatsApp and Done appear on hover (or keyboard focus) only.
   - **Preview panel** on wide screens (`xl`): score ring and band; timeline, buyer type and stage in one row; *Looking for* with the agent on the money row ("up to ₹40 L · Investment · Priya Sundar"); next step; the best match with an "N properties ⌄" toggle for the top 3; last contact; and actions.
-- **New lead** (drawer): mobile number first, the known-customer check, then a describe box with **Understand** and the requirement editor (now including **Buying for**: own use or investment).
+- **Add lead** (`components/LeadForm.tsx`, shared by the sheet in `components/NewLead.tsx` and the page `pages/LeadNew.tsx` at `/leads/new`):
+  - a step bar with 3 steps: **Who** (paste box, name, mobile, e-mail, owner, source chips), **What they want** (buy / rent / lease, type, BHK, city, localities; *More details*: area, buying for, facing, must-haves), **Budget and readiness** (budget in lakhs, timeline, payment, the starting lead score, a first note);
+  - **Back / Next**, and **Save lead** from any step; errors show under each field and the step bar turns red where they are;
+  - fields the AI filled carry a violet *AI* mark until edited; only empty fields are filled;
+  - **Open as page** moves to `/leads/new` and keeps what was typed and the step; closing the sheet with something typed asks first; on a phone the sheet is full screen;
+  - the pasted text is saved as the first enquiry message. The API is `POST /api/leads/parse-enquiry` (Gemini, or rules when there is no key).
 - **Lead page** (`pages/LeadDetail.tsx`), two columns:
   - left: the stage bar (pipeline), the next step (activities), then tabs: **Activity** (history with the composer), **Matches** (from matching) and **Qualification**;
   - right, a profile card: "Agent: name" (a select for managers), phone, three dials (Property fit, Ready to buy, HNI), *Looking for*, money, then sections added by modules (site visits, deals).

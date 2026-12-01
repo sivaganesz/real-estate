@@ -27,6 +27,7 @@ Most pages follow the same three layers:
 |---|---|---|
 | Leads list | `pages/Leads.tsx` | Tiles, tabs, rows grouped by due date, preview panel (name and Open, Call / WhatsApp / Done, next step with a suggested property they haven’t seen, four fact boxes, best matches, a “What happened?” box that saves a note to the timeline) |
 | Pipeline | `features/pipeline.tsx` | Outcomes row (status 2 × 2, Booked, Lost), flow band, columns |
+| Add lead | `components/LeadForm.tsx` (sheet: `NewLead.tsx`; page: `pages/LeadNew.tsx`, `/leads/new`) | Step bar (Who · What they want · Budget and readiness), AI paste box, chips, Back / Next, Save from any step; the sheet is full screen on a phone |
 | Lead page | `pages/LeadDetail.tsx` | Two columns; most parts come from slots |
 | Deals | `pages/Deals.tsx` | Tiles, *Needs your action*, step tabs, preview panel |
 | Calendar | `pages/Calendar.tsx` | Tiles, Today card on a time rail, week grid |

@@ -288,9 +288,10 @@ test.describe('end-to-end demo journey', () => {
     const manager = await browser.newPage();
     await signIn(manager, 'Sales manager');
     await manager.getByRole('button', { name: 'New lead' }).first().click();
-    await manager.getByPlaceholder('98400 12345').fill(phone);
-    await manager.getByLabel('Name').fill(name);
-    await manager.getByRole('button', { name: 'Add lead' }).click();
+    await manager.getByTestId('lead-phone').fill(phone);
+    await manager.getByTestId('lead-name').fill(name);
+    await manager.getByTestId('lead-source').getByRole('button', { name: 'Phone call' }).click();
+    await manager.getByTestId('lead-save').click();
     await expect(manager).toHaveURL(/\/leads\//);
 
     // 2. The manager assigns it from the queue on Today.

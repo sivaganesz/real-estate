@@ -17,6 +17,7 @@ const SharePage = page(() => import('./pages/SharePage'), 'SharePage');
 const Import = page(() => import('./pages/Import'), 'Import');
 const Leads = page(() => import('./pages/Leads'), 'Leads');
 const LeadDetail = page(() => import('./pages/LeadDetail'), 'LeadDetail');
+const LeadNew = page(() => import('./pages/LeadNew'), 'LeadNew');
 const Calendar = page(() => import('./pages/Calendar'), 'Calendar');
 const Deals = page(() => import('./pages/Deals'), 'Deals');
 const ProjectWizard = page(() => import('./pages/ProjectWizard'), 'ProjectWizard');
@@ -50,6 +51,7 @@ export function App() {
       >
         <Route index element={<Today />} />
         <Route path="leads" element={<Leads />} />
+        <Route path="leads/new" element={<LeadNew />} />
         <Route path="leads/:id" element={<LeadDetail />} />
         <Route path="calendar" element={<Calendar />} />
         <Route path="assistant" element={<AssistantPage />} />
