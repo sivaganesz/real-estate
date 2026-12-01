@@ -25,6 +25,13 @@ Last updated: 2026-11-27 (with a Next up checklist)
 
 ## Done since last update
 
+**Add lead form** (branch `feat/v2-lead-form`, committed locally, not pushed)
+
+- New lead is now the 3-step form from v3: Who · What they want · Budget and readiness, with a step bar, Back / Next and Save from any step once the name, number and source are in.
+- AI paste box on step 1: a WhatsApp message, call notes or a portal enquiry fills the fields (marked *AI*, only empty ones); new endpoint `POST /api/leads/parse-enquiry` (Gemini, or rules with no key), with tests.
+- The same form as a side sheet (full screen on a phone) and as a page at `/leads/new`; *Open as page* keeps what was typed and the step.
+- The known-customer check stays: a number already on file turns Save into *Add as a new enquiry*. The starting lead score shows on step 3.
+
 **Demo journey fixes** (branch `feat/v2-ui-gaps`, committed locally, not pushed; the gap report's top 10)
 
 - Managers use the top navbar like executives; admin keeps the sidebar.
