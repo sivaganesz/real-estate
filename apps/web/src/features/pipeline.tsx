@@ -1,15 +1,16 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import clsx from 'clsx';
-import { AlarmClock, ArrowRight, CalendarClock, Check, Flame, MoreHorizontal, RotateCcw, TrendingDown, TrendingUp, Trophy, Users, X } from 'lucide-react';
+import { AlarmClock, ArrowRight, CalendarClock, Check, Columns3, Flame, MoreHorizontal, Table2, RotateCcw, TrendingDown, TrendingUp, Trophy, Users, X } from 'lucide-react';
 import { ACTIVITY_LABEL, CALL_OUTCOMES, HOT_SCORE, LEAD_SOURCE_LABEL, LOST_REASONS, OPEN_STAGES, SEGMENT_LABEL, STAGE_META, formatINR, scoreBand, type ActivityType, type Stage } from '@estate/shared';
 import { api, ApiError, qs } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { STAGE_TONE, type Lead } from '../lib/leads';
 import { priceLabel, type Property } from '../lib/property';
 import type { Deal } from '../lib/deals';
-import { Avatar, Button, ErrorNote, Input, Modal, PageLoader, Textarea } from '../components/ui';
+import { Avatar, Button, ErrorNote, Input, Modal, PageLoader, Segmented, Select, Textarea } from '../components/ui';
+import { LeadTable, type SortState } from '../components/LeadTable';
 import { DealDrawer } from '../components/DealDrawer';
 import { AssignControl } from '../components/WorkBits';
 import { STAGE_DOT, ScoreRing, budgetText, daysFromToday, shortDate, whatAndWhere } from '../components/leadBits';
@@ -68,6 +69,19 @@ export function PipelineBoard({ owner, q }: { owner: string; q: string }) {
   const [focus, setFocus] = useState<Focus>('all');
   const [flash, setFlash] = useState<Stage | null>(null);
   const [phoneStage, setPhoneStage] = useState<Stage>('new');
+  const [sort, setSort] = useState<SortState>(null);
+  // Board (lanes you drag between) or Table (one row per lead, "Move to…" on hover). Phones always get the lanes.
+  const [params, setParams] = useSearchParams();
+  const table = params.get('board') === 'table';
+  const setParam = (patch: Record<string, string | null>) => {
+    const next = new URLSearchParams(params);
+    for (const [k, v] of Object.entries(patch)) (v ? next.set(k, v) : next.delete(k));
+    setParams(next, { replace: true });
+  };
+  // The Board shows every stage as a lane, so the stage filter belongs to the Table view only.
+  const setTable = (on: boolean) => setParam(on ? { board: 'table' } : { board: null, stage: null });
+  const rawStage = params.get('stage') as Stage | null;
+  const stage = table && rawStage && OPEN_STAGES.includes(rawStage) ? rawStage : null;
   const b = useQuery({ queryKey: ['board', owner, q], queryFn: () => api.get<{ columns: Column[] }>(`/pipeline/board${qs({ owner, q })}`) });
   const ins = useQuery({ queryKey: ['insights', owner], queryFn: () => api.get<Insights>(`/pipeline/insights${qs({ owner: owner && owner !== 'none' ? owner : undefined })}`) });
   const move = useMove((lead, to, need, message) => setGate({ lead, to, need, message }));
@@ -77,6 +91,9 @@ export function PipelineBoard({ owner, q }: { owner: string; q: string }) {
   const col = (s: Stage) => cols.find((c) => c.stage === s);
   const open = cols.filter((c) => OPEN_STAGES.includes(c.stage));
   const openLeads = open.flatMap((c) => c.leads);
+  // The Table view's stages: one when the stage filter is set, else all open ones. The chip counts follow it.
+  const tableCols = stage ? open.filter((c) => c.stage === stage) : open;
+  const chipLeads = table ? tableCols.flatMap((c) => c.leads) : openLeads;
   const test = FOCUS.find((f) => f.key === focus)!.test;
 
   /** Moving is the same from a drop or a menu: lost asks why, everything else tries and asks for what's missing. */
@@ -105,7 +122,9 @@ export function PipelineBoard({ owner, q }: { owner: string; q: string }) {
   });
   const jump = (s: Stage) => {
     if (OPEN_STAGES.includes(s)) setPhoneStage(s);
-    document.getElementById(`lane-${s}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    // In the Table view (when it is showing) go to that stage's rows; otherwise to its lane.
+    const rows = table ? document.getElementById(`rows-${s}`) : null;
+    (rows?.offsetParent ? rows : document.getElementById(`lane-${s}`))?.scrollIntoView({ behavior: 'smooth', block: rows?.offsetParent ? 'start' : 'center' });
     setFlash(s);
     window.setTimeout(() => setFlash(null), 1600);
   };
@@ -126,17 +145,17 @@ export function PipelineBoard({ owner, q }: { owner: string; q: string }) {
           compare={!owner && !q}
           onStuck={() => {
             setFocus('stuck');
-            document.getElementById('board-columns')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            document.getElementById('board-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
           }}
           onJump={jump}
         />
       )}
       <FlowPanel cols={cols} open={openLeads} insights={ins.data} onPick={jump} />
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div id="board-list" className="flex scroll-mt-24 flex-wrap items-center gap-2">
         <div className="-mx-1 flex max-w-full gap-1 overflow-x-auto px-1" role="group" aria-label="Show">
           {FOCUS.map((f) => {
-            const n = openLeads.filter(f.test).length;
+            const n = chipLeads.filter(f.test).length;
             const on = focus === f.key;
             return (
               <button
@@ -152,9 +171,52 @@ export function PipelineBoard({ owner, q }: { owner: string; q: string }) {
             );
           })}
         </div>
-        <p className="ml-auto hidden text-xs text-slate-400 lg:block">Drag a card to another column, or use its ⋯ menu.</p>
+        <p className="ml-auto hidden text-xs text-slate-400 2xl:block">{table ? 'Hover a row and use Move to… to change its stage.' : 'Drag a card to another column, or use its ⋯ menu.'}</p>
+        {table && (
+          <Select
+            aria-label="Filter by stage"
+            value={stage ?? ''}
+            onChange={(e) => setParam({ stage: e.target.value || null })}
+            className={clsx('ml-auto hidden h-9 w-auto py-1.5 text-sm lg:block 2xl:ml-0', stage && 'border-brand-600 bg-brand-50 text-brand-800')}
+          >
+            <option value="">All stages ({openLeads.length})</option>
+            {open.map((c) => (
+              <option key={c.stage} value={c.stage}>
+                {c.label} ({c.leads.length})
+              </option>
+            ))}
+          </Select>
+        )}
+        <Segmented
+          className={clsx('hidden lg:inline-flex', table ? 'ml-0' : 'ml-auto 2xl:ml-0')}
+          value={table ? 'table' : 'board'}
+          onChange={(v) => setTable(v === 'table')}
+          options={[
+            { value: 'board', label: <span className="inline-flex items-center gap-1.5"><Columns3 className="h-3.5 w-3.5" />Board</span> },
+            { value: 'table', label: <span className="inline-flex items-center gap-1.5"><Table2 className="h-3.5 w-3.5" />Table</span> },
+          ]}
+        />
       </div>
 
+      {/* Table view, from 1024 px: one group per stage, in pipeline order. */}
+      {table && (
+        <section className="hidden rounded-3xl border border-slate-200/80 bg-white shadow-card lg:block" aria-label="Pipeline as a table">
+          <LeadTable
+            groups={tableCols.map((c) => {
+              const shown = c.leads.filter(test);
+              const value = valueOf(shown);
+              return { key: c.stage, id: `rows-${c.stage}`, label: c.label, dot: STAGE_DOT[STAGE_TONE[c.stage]], items: shown, note: value ? formatINR(value) : undefined };
+            })}
+            sort={sort}
+            onSort={setSort}
+            showOwner={can('lead.viewAll')}
+            canAssign={can('lead.assign')}
+            onMove={moveTo}
+          />
+        </section>
+      )}
+
+      <div className={clsx('space-y-4', table && 'lg:hidden')}>
       {/* Phones: one stage at a time. */}
       <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 md:hidden" role="tablist" aria-label="Stage">
         {open.map((c) => (
@@ -193,6 +255,7 @@ export function PipelineBoard({ owner, q }: { owner: string; q: string }) {
         );
       })}
       </div>
+      </div>
 
       <DropBar dragging={dragging} over={over} drop={dropProps} />
 
@@ -205,128 +268,160 @@ export function PipelineBoard({ owner, q }: { owner: string; q: string }) {
 
 const FLOW_STAGES: Stage[] = ['new', 'contacted', 'qualified', 'visit', 'negotiation', 'booked'];
 
-/** Stats over a flow chart: 90 days of leads narrowing from enquiry to booking, and where they sit today. */
-function FlowPanel({ cols, open, insights: d, onPick }: { cols: Column[]; open: Lead[]; insights?: Insights; onPick: (s: Stage) => void }) {
-  const [hover, setHover] = useState<number | null>(null);
+/** Soft tints per stage tone: lane headers and the flow steps. */
+const TONE_SOFT: Record<string, { bg: string; text: string; bar: string }> = {
+  blue: { bg: 'bg-sky-50', text: 'text-sky-700', bar: 'from-sky-400 to-sky-500' },
+  slate: { bg: 'bg-slate-100/70', text: 'text-slate-700', bar: 'from-slate-400 to-slate-500' },
+  brand: { bg: 'bg-brand-50', text: 'text-brand-700', bar: 'from-brand-400 to-brand-500' },
+  ai: { bg: 'bg-ai-50', text: 'text-ai-700', bar: 'from-ai-500 to-ai-600' },
+  amber: { bg: 'bg-amber-50', text: 'text-amber-800', bar: 'from-amber-400 to-amber-500' },
+  green: { bg: 'bg-emerald-50', text: 'text-emerald-700', bar: 'from-emerald-400 to-emerald-500' },
+  red: { bg: 'bg-rose-50', text: 'text-rose-700', bar: 'from-rose-400 to-rose-500' },
+};
+const soft = (s: Stage) => TONE_SOFT[STAGE_TONE[s]];
+
+/** Stripes for the drop-off: leads that reached the step before but not this one. */
+const HATCH = 'bg-rose-50/70 bg-[repeating-linear-gradient(135deg,rgb(244_63_94/0.28)_0_2px,transparent_2px_7px)]';
+
+/**
+ * How leads flow, as a modern funnel (the style of product-analytics tools):
+ * one gradient bar per stage for the leads that reached it in 90 days, a striped
+ * rose block above it for the ones that dropped off since the step before, and
+ * the % that moved on floating on each join. The biggest drop is called out.
+ * Under each bar: who is there today and their budgets. Click a stage for its lane.
+ */
+function FlowPanel({ cols, insights: d, onPick }: { cols: Column[]; open: Lead[]; insights?: Insights; onPick: (s: Stage) => void }) {
   const funnel = FLOW_STAGES.map((s) => d?.funnel.find((f) => f.stage === s)?.count ?? 0);
-  const max = Math.max(1, ...funnel);
+  const top = Math.max(1, ...funnel);
   const now = FLOW_STAGES.map((s) => cols.find((c) => c.stage === s)?.leads ?? []);
   const rate = (i: number) => (funnel[i] ? Math.round((funnel[i + 1] / funnel[i]) * 100) : 0);
   const weakest = d?.weakest ? FLOW_STAGES.findIndex((s) => STAGE_META[s].label === d.weakest!.from) : -1;
-  const lostAt = d?.lostAt ?? [];
-
-  // The band: half-height per stage, joined by smooth curves, mirrored round the middle line.
-  const h = funnel.map((n) => 6 + 40 * (n / max));
-  const cx = (i: number) => i * 100 + 50;
-  let top = `M0,${50 - h[0]} L${cx(0)},${50 - h[0]}`;
-  let bottom = `L600,${50 + h[5]} L${cx(5)},${50 + h[5]}`;
-  for (let i = 0; i < 5; i++) top += ` C${cx(i) + 50},${50 - h[i]} ${cx(i + 1) - 50},${50 - h[i + 1]} ${cx(i + 1)},${50 - h[i + 1]}`;
-  for (let i = 5; i > 0; i--) bottom += ` C${cx(i) - 50},${50 + h[i]} ${cx(i - 1) + 50},${50 + h[i - 1]} ${cx(i - 1)},${50 + h[i - 1]}`;
-  const band = `${top} L600,${50 - h[5]} ${bottom} L0,${50 + h[0]} Z`;
+  const lostOf = (s: Stage) => d?.lostAt.find((x) => x.stage === STAGE_META[s].label)?.count ?? 0;
+  const pct = (n: number) => `${(n / top) * 100}%`;
+  const drop = funnel.map((n, i) => (i ? Math.max(0, funnel[i - 1] - n) : 0));
+  const biggest = drop.indexOf(Math.max(...drop));
 
   return (
-    <section className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-card">
-      <div className="p-5">
-        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="flex flex-wrap items-baseline gap-x-2 text-sm font-semibold text-slate-900">
-            How leads flow
-            {d && (
-              <span className="text-xs font-normal text-slate-500">
-                <b className="font-semibold text-emerald-700">{d.overallRate}%</b> converted · {d.booked} of {d.total} new leads booked in 90 days
+    <section className="relative overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-5 shadow-card">
+      <span className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-emerald-200/30 blur-3xl" aria-hidden />
+      <span className="pointer-events-none absolute -left-20 bottom-0 h-48 w-48 rounded-full bg-sky-200/25 blur-3xl" aria-hidden />
+      <div className="relative mb-5 flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+        <div>
+          <h2 className="text-sm font-semibold text-slate-900">How leads flow</h2>
+          <p className="mt-0.5 text-xs text-slate-500">New leads in the last 90 days, step by step to booking.</p>
+        </div>
+        {d && (
+          <div className="flex flex-wrap gap-2 text-xs">
+            <span className="inline-flex items-center gap-2 rounded-xl bg-emerald-50 px-3 py-1.5 text-emerald-800 ring-1 ring-emerald-100">
+              <Trophy className="h-3.5 w-3.5" />
+              <b className="text-sm font-semibold tabular-nums">{d.overallRate}%</b> converted
+            </span>
+            <span className="inline-flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-1.5 text-slate-600 ring-1 ring-slate-200/70">
+              <b className="text-sm font-semibold tabular-nums text-slate-900">
+                {d.booked}/{d.total}
+              </b>
+              booked
+            </span>
+            {biggest > 0 && drop[biggest] > 0 && (
+              <span className="inline-flex items-center gap-2 rounded-xl bg-rose-50 px-3 py-1.5 text-rose-700 ring-1 ring-rose-100">
+                <TrendingDown className="h-3.5 w-3.5" />
+                Biggest drop: {STAGE_META[FLOW_STAGES[biggest - 1]].label} → {STAGE_META[FLOW_STAGES[biggest]].label}
+                <b className="font-semibold tabular-nums">−{drop[biggest]}</b>
               </span>
             )}
-          </h2>
-          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-400">
-            <span className="flex items-center gap-1.5">
-              <span className="h-2 w-4 rounded-full bg-gradient-to-r from-sky-300 to-emerald-400" /> Reached, 90 days
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-rose-500" /> Lost from that stage
-            </span>
-            <span>Numbers: there today</span>
-          </p>
-        </div>
-        <div className="-mx-5 overflow-x-auto px-5">
-          <div className="relative min-w-[37.3333rem]">
-            <div className="grid grid-cols-6">
-              {FLOW_STAGES.map((s, i) => (
-                <p key={s} className={clsx('flex items-center justify-center gap-1.5 px-2 text-xs font-medium transition', hover === i ? 'text-slate-900' : 'text-slate-500')}>
-                  <span className={clsx('h-1.5 w-1.5 rounded-full', STAGE_DOT[STAGE_TONE[s]])} />
-                  {STAGE_META[s].label}
-                </p>
-              ))}
-            </div>
-            <div className="relative mt-2 h-28">
-              <svg viewBox="0 0 600 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full" aria-hidden>
-                <defs>
-                  <linearGradient id="flow-band" x1="0" x2="1" y1="0" y2="0">
-                    <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.55" />
-                    <stop offset="45%" stopColor="#14b8a6" stopOpacity="0.6" />
-                    <stop offset="100%" stopColor="#10b981" stopOpacity="0.75" />
-                  </linearGradient>
-                </defs>
-                <path d={band} fill="url(#flow-band)" />
-                <line x1="0" x2="600" y1="50" y2="50" stroke="white" strokeOpacity="0.6" strokeWidth="1" vectorEffect="non-scaling-stroke" strokeDasharray="3 4" />
-              </svg>
-              {/* One clickable band per stage over the chart. */}
-              <div className="absolute inset-0 grid grid-cols-6">
-                {FLOW_STAGES.map((s, i) => (
-                  <button
-                    key={s}
-                    onMouseEnter={() => setHover(i)}
-                    onMouseLeave={() => setHover(null)}
-                    onFocus={() => setHover(i)}
-                    onBlur={() => setHover(null)}
-                    onClick={() => onPick(s)}
-                    className={clsx('relative rounded-xl transition', hover === i ? 'bg-slate-900/[0.04]' : 'hover:bg-slate-900/[0.03]')}
-                    aria-label={`${STAGE_META[s].label}: ${funnel[i]} reached it in 90 days, ${now[i].length} there now. Go to the lane.`}
-                  >
-                    <span className={clsx('absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/90 px-2 py-0.5 text-xs font-semibold tabular-nums text-slate-800 shadow-sm transition', hover === i ? 'scale-110' : '')}>{funnel[i]}</span>
-                  </button>
-                ))}
-              </div>
-              {/* Conversion from each stage to the next, on the joins. */}
-              {FLOW_STAGES.slice(0, -1).map((s, i) => (
-                <span
-                  key={s}
-                  className={clsx('pointer-events-none absolute bottom-0 -translate-x-1/2 rounded-full px-1.5 py-0.5 text-[0.6667rem] font-semibold tabular-nums ring-1', i === weakest ? 'bg-rose-50 text-rose-700 ring-rose-200' : 'bg-white text-slate-500 ring-slate-200')}
-                  style={/* scan-ok: sits on the join between two stages */ { left: `${((i + 1) / 6) * 100}%` }}
-                  title={`${STAGE_META[s].label} → ${STAGE_META[FLOW_STAGES[i + 1]].label}`}
-                >
-                  {rate(i)}%
-                </span>
-              ))}
-            </div>
-            {/* Lost from each stage: a rose drop under the band. */}
-            <div className="grid h-9 grid-cols-6" aria-label="Lost from each stage, 90 days">
-              {FLOW_STAGES.map((s) => {
-                const n = lostAt.find((x) => x.stage === STAGE_META[s].label)?.count ?? 0;
-                return (
-                  <div key={s} className="flex flex-col items-center">
-                    {n > 0 && (
-                      <>
-                        <span className="h-3 w-px bg-gradient-to-b from-rose-200 to-rose-400" />
-                        <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-[0.6667rem] font-semibold text-rose-700 ring-1 ring-rose-200" title={`${n} lead${n === 1 ? '' : 's'} lost at ${STAGE_META[s].label} in 90 days`}>
-                          <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
-                          {n} lost
-                        </span>
-                      </>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-            <div className="mt-1 grid grid-cols-6">
-              {FLOW_STAGES.map((s, i) => (
-                <div key={s} className="px-2 text-center">
-                  <p className="text-lg font-semibold tabular-nums text-slate-900">{now[i].length}</p>
-                  <p className="truncate text-[0.7333rem] text-slate-500">{valueOf(now[i]) ? formatINR(valueOf(now[i])) : s === 'booked' ? 'last 30 days' : '—'}</p>
-                </div>
-              ))}
-            </div>
           </div>
-        </div>
+        )}
       </div>
+
+      <div className="relative -mx-5 overflow-x-auto px-5 pb-1">
+        <ol className="grid min-w-[42rem] grid-cols-6 gap-3">
+          {FLOW_STAGES.map((s, i) => {
+            const lost = lostOf(s);
+            const value = valueOf(now[i]);
+            const share = Math.round((funnel[i] / top) * 100);
+            return (
+              <li key={s} className="relative">
+                <button
+                  type="button"
+                  onClick={() => onPick(s)}
+                  aria-label={`${STAGE_META[s].label}: ${funnel[i]} reached in 90 days (${share}% of the start)${drop[i] ? `, ${drop[i]} dropped off since the step before` : ''}${lost ? `, ${lost} lost here` : ''}, ${now[i].length} there today. Go to the lane.`}
+                  className="group flex w-full flex-col rounded-2xl p-2 text-left outline-none transition hover:bg-slate-50/80 focus-visible:ring-2 focus-visible:ring-brand-500"
+                >
+                  <span className="flex items-center gap-1.5 text-xs font-medium text-slate-600">
+                    <span className={clsx('h-2 w-2 shrink-0 rounded-full', STAGE_DOT[STAGE_TONE[s]])} />
+                    <span className="truncate">{STAGE_META[s].label}</span>
+                  </span>
+                  <span className="mt-1 flex items-baseline gap-1.5">
+                    <span className="text-2xl font-semibold tracking-tight tabular-nums text-slate-900">{funnel[i]}</span>
+                    <span className="text-[0.7333rem] font-medium tabular-nums text-slate-400">{share}%</span>
+                  </span>
+
+                  {/* The track: full height is everyone who started. */}
+                  <span className="relative mt-3 block h-40 overflow-hidden rounded-xl bg-slate-100/80">
+                    {drop[i] > 0 && (
+                      <span
+                        className={clsx('absolute inset-x-0 flex items-center justify-center border-t-2 border-dashed border-rose-300', HATCH)}
+                        style={/* scan-ok: drop-off sits between this bar and the one before */ { bottom: pct(funnel[i]), height: pct(drop[i]) }}
+                      >
+                        {drop[i] / top > 0.12 && <span className="rounded-full bg-white/90 px-1.5 py-0.5 text-[0.6667rem] font-semibold tabular-nums text-rose-600 shadow-sm">−{drop[i]}</span>}
+                      </span>
+                    )}
+                    <span
+                      className={clsx(
+                        'absolute inset-x-0 bottom-0 rounded-xl bg-gradient-to-t shadow-[inset_0_1px_0_rgb(255_255_255/0.35)] transition group-hover:brightness-110',
+                        s === 'booked' ? 'from-emerald-600 to-emerald-400' : 'from-teal-700 via-teal-500 to-emerald-400',
+                      )}
+                      style={/* scan-ok: bar height is the count */ { height: pct(funnel[i]) }}
+                    />
+                  </span>
+
+                  <span className="mt-3 flex items-center justify-between gap-1 text-[0.7333rem]">
+                    <span className="text-slate-500">
+                      <b className="text-sm font-semibold tabular-nums text-slate-900">{now[i].length}</b> today
+                    </span>
+                    {lost > 0 && (
+                      <span className="inline-flex items-center gap-0.5 rounded-full bg-rose-50 px-1.5 py-0.5 font-medium text-rose-600" title={`${lost} lead${lost === 1 ? '' : 's'} closed as lost at ${STAGE_META[s].label} in 90 days`}>
+                        <X className="h-3 w-3" />
+                        {lost}
+                      </span>
+                    )}
+                  </span>
+                  <span className="truncate text-[0.6667rem] text-slate-400">{value ? formatINR(value) : s === 'booked' ? 'last 30 days' : 'No budgets'}</span>
+                </button>
+
+                {/* The % that moved on, floating on the join. */}
+                {i < FLOW_STAGES.length - 1 && (
+                  <span
+                    className={clsx(
+                      'pointer-events-none absolute -right-1.5 top-[8.5rem] z-10 inline-flex translate-x-1/2 items-center gap-0.5 rounded-full px-2 py-1 text-[0.7333rem] font-semibold tabular-nums shadow-pop ring-1',
+                      i === weakest ? 'bg-rose-600 text-white ring-rose-700' : 'bg-white text-slate-700 ring-slate-200',
+                    )}
+                    title={`${rate(i)}% moved from ${STAGE_META[s].label} to ${STAGE_META[FLOW_STAGES[i + 1]].label}${i === weakest ? ' (the weakest step)' : ''}`}
+                  >
+                    {rate(i)}%
+                    <ArrowRight className="h-3 w-3" />
+                  </span>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+
+      <p className="relative mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.7333rem] text-slate-500">
+        <span className="flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-sm bg-gradient-to-t from-teal-700 to-emerald-400" /> Reached the stage
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className={clsx('h-2.5 w-2.5 rounded-sm ring-1 ring-rose-200', HATCH)} /> Dropped off since the step before
+        </span>
+        <span className="flex items-center gap-1.5">
+          <X className="h-3 w-3 text-rose-500" /> Closed as lost there
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="rounded-full bg-rose-600 px-1.5 text-[0.6667rem] font-semibold text-white">%</span> Weakest step
+        </span>
+      </p>
     </section>
   );
 }
@@ -347,32 +442,40 @@ function Lane({ c, shown, filtered, over, flash, phone, drop, children }: { c: C
       aria-label={`${c.label}, ${c.leads.length} lead${c.leads.length === 1 ? '' : 's'}`}
       {...drop}
       className={clsx(
-        'min-w-0 scroll-mt-24 flex-col overflow-hidden rounded-3xl border bg-slate-50/80 transition',
+        'min-w-0 scroll-mt-24 flex-col overflow-hidden rounded-3xl border bg-slate-100/60 transition',
         phone ? 'flex' : 'hidden md:flex',
-        over ? 'border-brand-400 bg-brand-50/60 ring-4 ring-brand-100' : flash ? 'border-slate-300 ring-4 ring-slate-100' : 'border-slate-200/80',
+        over ? 'border-brand-400 bg-brand-50/60 ring-4 ring-brand-100' : flash ? 'border-slate-300 ring-4 ring-slate-100' : 'border-slate-200/70',
       )}
     >
-      <header className="relative border-b border-slate-200/70 bg-white px-4 pb-3 pt-4" title={c.entry}>
-        <span className={clsx('absolute inset-x-0 top-0 h-1', STAGE_DOT[STAGE_TONE[c.stage]])} />
-        <div className="flex items-baseline justify-between gap-2">
-          <p className="truncate text-sm font-semibold text-slate-900">{c.label}</p>
-          <p className="text-2xl font-semibold tracking-tight tabular-nums text-slate-900">
-            {filtered ? shown.length : c.leads.length}
-            {filtered && <span className="ml-1 text-xs font-medium text-slate-400">/ {c.leads.length}</span>}
+      <header className={clsx('px-4 pb-3 pt-3.5', soft(c.stage).bg)} title={c.entry}>
+        <div className="flex items-center justify-between gap-2">
+          <p className={clsx('flex min-w-0 items-center gap-2 text-sm font-semibold', soft(c.stage).text)}>
+            <span className={clsx('h-2 w-2 shrink-0 rounded-full ring-4 ring-white/70', STAGE_DOT[STAGE_TONE[c.stage]])} />
+            <span className="truncate">{c.label}</span>
           </p>
+          <span className="shrink-0 rounded-full bg-white px-2.5 py-0.5 text-sm font-semibold tabular-nums text-slate-900 shadow-sm ring-1 ring-slate-900/5">
+            {filtered ? shown.length : c.leads.length}
+            {filtered && <span className="ml-0.5 text-xs font-medium text-slate-400">/{c.leads.length}</span>}
+          </span>
         </div>
-        <div className="mt-2 flex items-center justify-between gap-2 text-xs">
-          <span className="truncate text-slate-500">{value ? formatINR(value) : 'No budgets'}</span>
+        <div className="mt-2.5 flex items-center justify-between gap-2 text-xs">
+          <span className="truncate font-medium text-slate-700">{value ? formatINR(value) : <span className="font-normal text-slate-400">No budgets</span>}</span>
           {!!c.leads.length && (
             <span className="flex shrink-0 items-center gap-1.5 text-slate-500" title="Average lead score">
-              <span className="h-1.5 w-10 overflow-hidden rounded-full bg-slate-100">
+              Avg
+              <span className="h-1.5 w-10 overflow-hidden rounded-full bg-white">
                 <span className={clsx('block h-full rounded-full', avg >= HOT_SCORE ? 'bg-emerald-500' : avg >= 60 ? 'bg-blue-500' : 'bg-amber-400')} style={/* scan-ok: bar width is the score */ { width: `${avg}%` }} />
               </span>
-              <span className="font-medium tabular-nums text-slate-700">{avg}</span>
+              <span className="font-semibold tabular-nums text-slate-700">{avg}</span>
             </span>
           )}
         </div>
-        {stuck > 0 && <p className="mt-1.5 text-[0.7333rem] font-medium text-amber-700">{stuck} stuck too long</p>}
+        {stuck > 0 && (
+          <p className="mt-2 inline-flex items-center gap-1 rounded-full bg-white/80 px-2 py-0.5 text-[0.7333rem] font-medium text-amber-700 ring-1 ring-amber-200/70">
+            <AlarmClock className="h-3 w-3" />
+            {stuck} stuck too long
+          </p>
+        )}
       </header>
       <div className="flex flex-1 flex-col gap-2.5 p-2.5 md:max-h-[72vh] md:overflow-y-auto">
         {children}
@@ -401,7 +504,8 @@ function NextChip({ l }: { l: Lead }) {
   );
 }
 
-const STRIPE = (l: Lead) => (l.overdue ? 'bg-rose-500' : isToday(l) ? 'bg-amber-400' : !l.nextAction ? 'bg-amber-200' : 'bg-transparent');
+/** A side stripe only when it is urgent: red overdue, amber today. "No next step" is said by its chip. */
+const STRIPE = (l: Lead) => (l.overdue ? 'bg-rose-500' : isToday(l) ? 'bg-amber-400' : 'bg-transparent');
 
 /** One lead: who, how keen, what they want, what's next. Drag it, or use ⋯ to move it. */
 function LeadCard({ l, showOwner, dragging, drag, onMove }: { l: Lead; showOwner: boolean; dragging: boolean; drag: DragProps; onMove: (to: Stage) => void }) {
@@ -410,11 +514,11 @@ function LeadCard({ l, showOwner, dragging, drag, onMove }: { l: Lead; showOwner
     <article
       {...drag}
       className={clsx(
-        'group relative flex w-full cursor-grab flex-col rounded-2xl bg-white p-3.5 pl-4 shadow-sm ring-1 ring-slate-200 transition duration-200 hover:-translate-y-0.5 hover:shadow-card hover:ring-slate-300 active:cursor-grabbing',
+        'group relative flex w-full shrink-0 cursor-grab flex-col overflow-hidden rounded-2xl bg-white p-3.5 pl-4 shadow-card ring-1 ring-slate-200/70 transition duration-200 hover:-translate-y-0.5 hover:shadow-pop hover:ring-slate-300 active:cursor-grabbing',
         dragging && 'opacity-40',
       )}
     >
-      <span className={clsx('absolute inset-y-3 left-0 w-1 rounded-r-full', STRIPE(l))} aria-hidden />
+      <span className={clsx('absolute inset-y-0 left-0 w-1', STRIPE(l))} aria-hidden />
       <div className="flex items-start gap-2.5">
         <div className="min-w-0 flex-1">
           <Link to={`/leads/${l.id}`} className="block truncate text-sm font-semibold text-slate-900 outline-none after:absolute after:inset-0 focus-visible:after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-brand-500">
@@ -507,8 +611,8 @@ function Outcomes({ booked, lost, open, insights: d, over, flash, drop, drag, dr
     <section aria-label="Status and outcomes, last 30 days" className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
       {/* Status: four tiles. A row of four on mid widths, 2×2 elsewhere. */}
       <div className="grid grid-cols-2 gap-3 md:col-span-2 xl:col-span-1 xl:grid-cols-2 lg:grid-cols-4">
-        <StatusTile icon={<Users className="h-4 w-4" />} label="Open leads" value={open.length} sub={valueOf(open) ? `${formatINR(valueOf(open))} in budgets` : 'No budgets yet'} />
-        <StatusTile icon={<Trophy className="h-4 w-4" />} label="Win rate" value={closed ? `${winRate}%` : '–'} valueTone="text-slate-900" sub={`${won} won · ${lostN} lost`}>
+        <StatusTile icon={<Users className="h-4 w-4" />} iconTone="bg-brand-50 text-brand-700" label="Open leads" value={open.length} sub={valueOf(open) ? `${formatINR(valueOf(open))} in budgets` : 'No budgets yet'} />
+        <StatusTile icon={<Trophy className="h-4 w-4" />} iconTone="bg-emerald-50 text-emerald-700" label="Win rate" value={closed ? `${winRate}%` : '–'} valueTone="text-slate-900" sub={`${won} won · ${lostN} lost`}>
           <div className="mt-1.5 flex h-1.5 overflow-hidden rounded-full bg-slate-100" role="img" aria-label={`${won} won, ${lostN} lost`}>
             {closed > 0 && (
               <>
@@ -520,6 +624,7 @@ function Outcomes({ booked, lost, open, insights: d, over, flash, drop, drag, dr
         </StatusTile>
         <StatusTile
           icon={<TrendingDown className="h-4 w-4" />}
+          iconTone="bg-rose-50 text-rose-600"
           label="Weakest step"
           value={d?.weakest ? `${d.weakest.rate}%` : '–'}
           valueTone="text-rose-600"
@@ -527,7 +632,7 @@ function Outcomes({ booked, lost, open, insights: d, over, flash, drop, drag, dr
           onClick={weakestStage ? () => onJump(weakestStage) : undefined}
           action={weakestStage && `Go to ${STAGE_META[weakestStage].label}`}
         />
-        <StatusTile icon={<AlarmClock className="h-4 w-4" />} label="Needs attention" value={stuck + overdue} valueTone="text-amber-700" sub={`${overdue} overdue · ${stuck} stuck`} onClick={onStuck} action="Show the stuck leads" />
+        <StatusTile icon={<AlarmClock className="h-4 w-4" />} iconTone="bg-amber-50 text-amber-700" label="Needs attention" value={stuck + overdue} valueTone="text-amber-700" sub={`${overdue} overdue · ${stuck} stuck`} onClick={onStuck} action="Show the stuck leads" />
       </div>
 
       {/* Booked */}
@@ -609,13 +714,13 @@ function Outcomes({ booked, lost, open, insights: d, over, flash, drop, drag, dr
 }
 
 /** One status number. With `onClick` it acts on the board (filter or jump) and says so. */
-function StatusTile({ icon, label, value, sub, valueTone = 'text-slate-900', onClick, action, children }: { icon: React.ReactNode; label: string; value: React.ReactNode; sub: string; valueTone?: string; onClick?: () => void; action?: string | false; children?: React.ReactNode }) {
+function StatusTile({ icon, iconTone = 'bg-slate-100 text-slate-500', label, value, sub, valueTone = 'text-slate-900', onClick, action, children }: { icon: React.ReactNode; iconTone?: string; label: string; value: React.ReactNode; sub: string; valueTone?: string; onClick?: () => void; action?: string | false; children?: React.ReactNode }) {
   // The label sits at the top and the number at the bottom, so tall tiles read as intended.
   const body = (
     <>
       <span className="flex items-center justify-between gap-2 text-xs font-medium text-slate-500">
         {label}
-        <span className={clsx('text-slate-400 transition [&>svg]:h-3.5 [&>svg]:w-3.5', onClick && 'group-hover:text-brand-700')}>{icon}</span>
+        <span className={clsx('flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition [&>svg]:h-3.5 [&>svg]:w-3.5', iconTone, onClick && 'group-hover:scale-110')}>{icon}</span>
       </span>
       <span className="mt-auto block pt-1">
         <span className={clsx('block text-2xl font-semibold leading-tight tracking-tight tabular-nums', valueTone)}>{value}</span>
@@ -625,7 +730,7 @@ function StatusTile({ icon, label, value, sub, valueTone = 'text-slate-900', onC
       </span>
     </>
   );
-  const cls = 'group flex min-w-0 flex-col rounded-2xl border border-slate-200/80 bg-white px-4 py-2.5 text-left shadow-card transition';
+  const cls = 'group flex min-w-0 flex-col rounded-2xl border border-slate-200/80 bg-white px-4 py-3 text-left shadow-card transition';
   return onClick ? (
     <button type="button" onClick={onClick} className={clsx(cls, 'hover:-translate-y-0.5 hover:border-slate-300')}>
       {body}
@@ -645,11 +750,12 @@ function AvatarStack({ leads, tone, label, drag, dragging }: { leads: Lead[]; to
   const recent = [...leads].sort((a, b) => +new Date(b.stageChangedAt) - +new Date(a.stageChangedAt));
   const shown = recent.slice(0, 3);
   const more = recent.length - shown.length;
+  // A clear outline round each avatar so the overlap reads as a stack, not cut-off circles.
   const ring = tone === 'dark' ? 'ring-teal-700' : 'ring-white';
   return (
     <ul className="flex items-center" aria-label={recent.map(label).join('; ')}>
       {shown.map((l, i) => (
-        <li key={l.id} {...(drag ? drag(l) : {})} className={clsx('group/av relative transition hover:z-40 focus-within:z-40', ['z-30', 'z-20', 'z-10'][i], i > 0 && '-ml-3', drag && 'cursor-grab active:cursor-grabbing', dragging?.id === l.id && 'opacity-40')}>
+        <li key={l.id} {...(drag ? drag(l) : {})} className={clsx('group/av relative transition hover:z-40 focus-within:z-40', ['z-30', 'z-20', 'z-10'][i], i > 0 && '-ml-2', drag && 'cursor-grab active:cursor-grabbing', dragging?.id === l.id && 'opacity-40')}>
           <Link to={`/leads/${l.id}`} aria-label={label(l)} className={clsx('block rounded-full ring-[3px] transition duration-200 group-hover/av:-translate-y-1 group-focus-within/av:-translate-y-1', ring)}>
             <span
               className="flex h-9 w-9 items-center justify-center rounded-full text-[0.7333rem] font-semibold"
@@ -662,7 +768,7 @@ function AvatarStack({ leads, tone, label, drag, dragging }: { leads: Lead[]; to
         </li>
       ))}
       {more > 0 && (
-        <li className={clsx('-ml-3 flex h-9 w-9 items-center justify-center rounded-full text-[0.7333rem] font-semibold ring-[3px]', ring, tone === 'dark' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600')} title={recent.slice(3).map((l) => l.name).join(', ')}>
+        <li className={clsx('-ml-2 flex h-9 w-9 items-center justify-center rounded-full text-[0.7333rem] font-semibold ring-[3px]', ring, tone === 'dark' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600')} title={recent.slice(3).map((l) => l.name).join(', ')}>
           +{more}
         </li>
       )}
@@ -674,7 +780,7 @@ function AvatarStack({ leads, tone, label, drag, dragging }: { leads: Lead[]; to
 function avatarColours(name: string, tone: 'dark' | 'light') {
   const hue = [...name].reduce((h, c) => h + c.charCodeAt(0), 0) % 360;
   // scan-ok: avatar colour is worked out from the name
-  return tone === 'dark' ? { background: `hsl(${hue} 70% 92%)`, color: `hsl(${hue} 55% 28%)` } : { background: `hsl(${hue} 60% 94%)`, color: `hsl(${hue} 50% 32%)` };
+  return tone === 'dark' ? { background: `hsl(${hue} 70% 92%)`, color: `hsl(${hue} 55% 28%)` } : { background: `hsl(${hue} 65% 88%)`, color: `hsl(${hue} 55% 28%)` };
 }
 
 const SHORT_STAGE: Partial<Record<Stage, string>> = { contacted: 'Contact.', qualified: 'Qualif.', visit: 'Visit', negotiation: 'Negot.' };

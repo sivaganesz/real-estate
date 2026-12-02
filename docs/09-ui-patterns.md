@@ -25,8 +25,8 @@ Most pages follow the same three layers:
 
 | Screen | File | Notes |
 |---|---|---|
-| Leads list | `pages/Leads.tsx` | Tiles, tabs, rows grouped by due date, preview panel (name and Open, Call / WhatsApp / Done, next step with a suggested property they haven’t seen, four fact boxes, best matches, a “What happened?” box that saves a note to the timeline) |
-| Pipeline | `features/pipeline.tsx` | Outcomes row (status 2 × 2, Booked, Lost), flow band, columns |
+| Leads list | `pages/Leads.tsx`, `components/LeadTable.tsx` | Tiles, tabs, a *Table / Classic* switch (Classic = rows with the preview panel beside them), then from 1024 px a table (Client, Stage, Budget, Executive, In stage, Next follow-up, Score; groups by due date, sortable columns; on hover a *Move to…* menu of the stages replaces the score) and cards on phones. Clicking a row opens the preview in a side sheet (name and Open, Call / WhatsApp / Done, next step with a suggested property they haven’t seen, four fact boxes, best matches, a “What happened?” box that saves a note to the timeline) |
+| Pipeline | `features/pipeline.tsx` | Outcomes row (status 2 × 2, Booked, Lost), flow funnel chart, a *Board / Table* switch, columns with tinted headers or the shared lead table grouped by stage |
 | Add lead | `components/LeadForm.tsx` (sheet: `NewLead.tsx`; page: `pages/LeadNew.tsx`, `/leads/new`) | Step bar (Who · What they want · Budget and readiness), AI paste box, chips, Back / Next, Save from any step; the sheet is full screen on a phone |
 | Lead page | `pages/LeadDetail.tsx` | Two columns; most parts come from slots |
 | Deals | `pages/Deals.tsx` | Tiles, *Needs your action*, step tabs, preview panel |
@@ -117,6 +117,6 @@ Registration happens in `features/*.tsx`, e.g.
 ## 6. Phones
 
 - The sidebar becomes a bottom bar; the role switch is a *Role* tab there.
-- Preview panels show only at 1152 px and wider (`useMedia('(min-width: 1152px)')`); below that a row opens the full page.
+- Deals: the preview panel shows only at 1152 px and wider; below that a row opens the full page. Leads: the preview opens in a side sheet from a table row (1024 px and up); on phones a row opens the full page.
 - Pipeline cards move through their *Move to…* menu (touch drag isn't supported).
 - The Calendar shows a day picker; the Today card keeps only the overdue part.
