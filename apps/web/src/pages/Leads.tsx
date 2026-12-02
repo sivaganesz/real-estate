@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import clsx from 'clsx';
-import { ArrowRight, ArrowUpRight, Check, Clock, CornerDownLeft, Flame, MessageCircle, Phone, Search, Shuffle, SlidersHorizontal, Sparkles, TriangleAlert, UserPlus, Users, X } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Check, Clock, CornerDownLeft, Flame, MessageCircle, Phone, Rows3, Search, Shuffle, SlidersHorizontal, Sparkles, Table2, TriangleAlert, UserPlus, Users, X } from 'lucide-react';
 import {
   ACTIVITY_LABEL,
   HOT_SCORE,
@@ -23,7 +23,7 @@ import { useAuth, useUsers } from '../lib/auth';
 import { waLink, type Lead } from '../lib/leads';
 import { priceLabel } from '../lib/property';
 import { PageHeader } from '../components/Layout';
-import { Avatar, Button, EmptyState, PageLoader, Segmented, Select } from '../components/ui';
+import { Avatar, Button, Drawer, EmptyState, PageLoader, Segmented, Select } from '../components/ui';
 import { Popover } from '../components/Popover';
 import { PropertyCover } from '../components/PropertyCard';
 import { FilterChip } from './Properties';
@@ -35,6 +35,8 @@ import { AssignControl, OwnerChip } from '../components/WorkBits';
 import { CompleteDialog, PlanNextDialog } from '../features/activities';
 import { views } from '../slots-leads';
 import { BAND_STYLE, StageLabel, budgetText, daysFromToday, matchTone, shortDate, whatAndWhere, type MatchItem } from '../components/leadBits';
+import { MoveDialog, useMove } from '../features/pipeline';
+import { LeadTable, type Group, type SortState } from '../components/LeadTable';
 
 type Tab = 'all' | 'unassigned' | 'hot' | 'investors' | 'hni' | 'closed';
 type FocusKey = 'overdue' | 'today' | 'hot' | 'new';
@@ -114,10 +116,20 @@ export function Leads() {
   const groups = tab === 'closed' ? [{ key: 'closed', label: 'Closed / Lost', dot: 'bg-slate-400', items: [...items].sort((a, b) => +new Date(b.stageChangedAt) - +new Date(a.stageChangedAt)) }] : groupByDue(items);
   const ordered = groups.flatMap((g) => g.items);
 
-  // Wide screens show the chosen lead beside the list; narrower ones open its page.
+  // Two layouts from 1024 px: the table (default), whose rows open the preview in a side sheet,
+  // or the classic list, with the preview beside it from 1152 px. Phones always get the cards.
+  const classic = params.get('layout') === 'classic';
   const wide = useMedia('(min-width: 1152px)');
   const [picked, setPicked] = useState<string | null>(null);
-  const selected = ordered.find((l) => l.id === picked) ?? ordered[0];
+  const selected = classic ? (ordered.find((l) => l.id === picked) ?? ordered[0]) : picked ? ordered.find((l) => l.id === picked) : undefined;
+  const [sort, setSort] = useState<SortState>(null);
+  const [gate, setGate] = useState<{ lead: Lead; to: Stage; need: Parameters<typeof MoveDialog>[0]['need']; message: string } | null>(null);
+  const move = useMove((lead, to, need, message) => setGate({ lead, to, need, message }));
+  const moveTo = (lead: Lead, to: Stage) => {
+    if (lead.stage === to) return;
+    if (to === 'lost') setGate({ lead, to: 'lost', need: 'reason', message: 'Why was it lost?' });
+    else move.mutate({ lead, to });
+  };
 
   const spread = useMutation({
     mutationFn: () => api.post<{ assigned: { lead: string; owner: string }[] }>('/leads/assign-evenly'),
@@ -194,7 +206,7 @@ export function Leads() {
             })}
           </div>
 
-          <div className="mt-4 grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_24rem]">
+          <div className={clsx('mt-4', classic && 'grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_24rem]')}>
             <section className="min-w-0 rounded-3xl border border-slate-200/80 bg-white shadow-card">
               <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 p-3">
                 <div className="-mx-1 flex max-w-full items-center gap-0.5 overflow-x-auto whitespace-nowrap px-1" role="tablist" aria-label="Lead groups">
@@ -215,6 +227,19 @@ export function Leads() {
                   })}
                 </div>
                 <div className="flex w-full min-w-0 items-center gap-2 sm:ml-auto sm:w-auto">
+                  {/* Table (new) or Classic (list with the preview beside it). Phones always show cards. */}
+                  <Segmented
+                    className="hidden lg:inline-flex"
+                    value={classic ? 'classic' : 'table'}
+                    onChange={(v) => {
+                      setPicked(null);
+                      update({ layout: v === 'classic' ? 'classic' : null });
+                    }}
+                    options={[
+                      { value: 'table', label: <span className="inline-flex items-center gap-1.5"><Table2 className="h-3.5 w-3.5" />Table</span> },
+                      { value: 'classic', label: <span className="inline-flex items-center gap-1.5"><Rows3 className="h-3.5 w-3.5" />Classic</span> },
+                    ]}
+                  />
                   <SearchBox q={q} onSearch={(v) => update({ q: v || null })} className="min-w-0 flex-1 sm:w-40 sm:flex-none" />
                   <Popover
                     label="Filter leads"
@@ -287,42 +312,51 @@ export function Leads() {
                   />
                 </div>
               ) : (
-                groups.map((g) => (
-                  <div key={g.key}>
-                    <div className="flex items-center gap-2 border-b border-slate-100 bg-slate-50/60 px-4 py-2 text-[0.7333rem] font-semibold uppercase tracking-[0.08em] text-slate-500">
-                      <span className={clsx('h-1.5 w-1.5 rounded-full', g.dot)} />
-                      {g.label}
-                      <span className="font-medium text-slate-400">{g.items.length}</span>
-                    </div>
-                    <div className="divide-y divide-slate-100 border-b border-slate-100 last:border-b-0">
-                      {g.items.map((l) => (
-                        <LeadRow
-                          key={l.id}
-                          l={l}
-                          showOwner={showOwner}
-                          canAssign={canAssign}
-                          onUnassignedTab={tab === 'unassigned'}
-                          last={l.id === ordered[ordered.length - 1]?.id}
-                          selected={wide && selected?.id === l.id}
-                          onDone={() => setActing(l)}
-                          onPick={
-                            wide
-                              ? (e) => {
-                                  e.preventDefault();
-                                  setPicked(l.id);
-                                }
-                              : undefined
-                          }
-                        />
-                      ))}
-                    </div>
+                <>
+                  {/* The lead cards, grouped by when the follow-up is due: phones always, and the Classic layout on wider screens. */}
+                  <div className={clsx(!classic && 'lg:hidden')}>
+                    {groups.map((g) => (
+                      <div key={g.key}>
+                        <GroupHeader g={g} />
+                        <div className="divide-y divide-slate-100 border-b border-slate-100 last:border-b-0">
+                          {g.items.map((l) => (
+                            <LeadRow
+                              key={l.id}
+                              l={l}
+                              showOwner={showOwner}
+                              canAssign={canAssign}
+                              onUnassignedTab={tab === 'unassigned'}
+                              last={l.id === ordered[ordered.length - 1]?.id}
+                              selected={classic && wide && selected?.id === l.id}
+                              onDone={() => setActing(l)}
+                              onPick={
+                                classic && wide
+                                  ? (e) => {
+                                      e.preventDefault();
+                                      setPicked(l.id);
+                                    }
+                                  : undefined
+                              }
+                            />
+                          ))}
+                        </div>
+                      </div>
+                    ))}
                   </div>
-                ))
+                  {/* The Table layout, from 1024 px. */}
+                  {!classic && <LeadTable groups={groups} sort={sort} onSort={setSort} showOwner={showOwner} canAssign={canAssign} onUnassignedTab={tab === 'unassigned'} picked={picked} onPick={setPicked} onMove={moveTo} />}
+                </>
               )}
             </section>
 
-            {wide && selected && <LeadPreview key={selected.id} lead={selected} canAssign={canAssign} onDone={() => setActing(selected)} />}
+            {classic && wide && selected && <LeadPreview key={selected.id} lead={selected} canAssign={canAssign} onDone={() => setActing(selected)} panel />}
           </div>
+
+          {/* Table layout: the chosen row's preview, sliding in from the right. */}
+          <Drawer open={!classic && !!selected} onClose={() => setPicked(null)} title="Lead preview" width="max-w-md">
+            {!classic && selected && <LeadPreview key={selected.id} lead={selected} canAssign={canAssign} onDone={() => setActing(selected)} />}
+          </Drawer>
+          {gate && <MoveDialog {...gate} onClose={() => setGate(null)} onRetry={(extra) => move.mutateAsync({ lead: gate.lead, to: gate.to, extra }).then(() => setGate(null))} />}
         </>
       )}
       {acting && <DoneDialog lead={acting} onClose={() => setActing(null)} />}
@@ -401,7 +435,7 @@ function FocusTile({ k, n, on, onClick }: { k: FocusKey; n: number | null; on: b
   );
 }
 
-type Group = { key: string; label: string; dot: string; items: Lead[] };
+
 
 /** Open leads by when the next follow-up is due; the most urgent first. */
 function groupByDue(items: Lead[]): Group[] {
@@ -494,12 +528,23 @@ function LeadRow({ l, selected, last, showOwner, canAssign, onUnassignedTab, onP
 }
 
 
+function GroupHeader({ g }: { g: Group }) {
+  return (
+    <div className="flex items-center gap-2 border-b border-slate-100 bg-slate-50/60 px-4 py-2 text-[0.7333rem] font-semibold uppercase tracking-[0.08em] text-slate-500">
+      <span className={clsx('h-1.5 w-1.5 rounded-full', g.dot)} />
+      {g.label}
+      <span className="font-medium text-slate-400">{g.items.length}</span>
+    </div>
+  );
+}
+
+
 /** Short names for how ready a lead is to buy, for the preview's small fact box. */
 const BAND_SHORT: Record<Exclude<ScoreBand, 'closed'>, string> = { high: 'High priority', qualified: 'Qualified', nurture: 'Needs nurturing', early: 'Early stage' };
 const FIT_LABEL: Record<MatchItem['fit'], string> = { strong: 'Strong', good: 'Good', partial: 'Partial' };
 
-/** The chosen lead, beside the list: enough to act without opening the page. */
-function LeadPreview({ lead: l, canAssign, onDone }: { lead: Lead; canAssign?: boolean; onDone: () => void }) {
+/** The chosen lead: in a side sheet over the table, or as a panel beside the Classic list. Enough to act without opening the page. */
+function LeadPreview({ lead: l, canAssign, onDone, panel }: { lead: Lead; canAssign?: boolean; onDone: () => void; panel?: boolean }) {
   const isOpen = OPEN_STAGES.includes(l.stage);
   const matches = useQuery({ queryKey: ['matches', l.id], queryFn: () => api.get<{ qualified: boolean; total: number; items: MatchItem[] }>(`/matching/lead/${l.id}?limit=6`), enabled: isOpen });
   const r = l.requirement;
@@ -520,7 +565,7 @@ function LeadPreview({ lead: l, canAssign, onDone }: { lead: Lead; canAssign?: b
   const tone = !due ? 'slate' : l.overdue ? 'rose' : daysFromToday(due) === 0 ? 'amber' : 'slate';
 
   return (
-    <aside className="sticky top-20 space-y-4 rounded-3xl border border-slate-200/80 bg-white p-5 shadow-card" aria-label={`${l.name}, preview`}>
+    <aside className={clsx('space-y-4', panel && 'sticky top-20 rounded-3xl border border-slate-200/80 bg-white p-5 shadow-card')} aria-label={`${l.name}, preview`}>
       <div className="flex items-start gap-3">
         <Avatar name={l.name} size="lg" soft />
         <div className="min-w-0 flex-1">

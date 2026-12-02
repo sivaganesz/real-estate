@@ -185,6 +185,52 @@ test.describe('sales manager', () => {
     await expect(page.getByRole('heading', { name: 'Close Revathi Shankar as lost' })).toBeVisible();
   });
 
+  test('moves a lead from the Leads table with the row’s Move menu', async ({ page }) => {
+    await signIn(page, 'Sales manager');
+    await page.goto('/leads');
+    const row = page.locator('tbody tr', { hasText: 'Revathi Shankar' });
+    await row.hover();
+    await row.getByRole('button', { name: /Move to/ }).click();
+    const menu = page.getByRole('dialog', { name: 'Move Revathi Shankar to another stage' });
+    await expect(menu.getByRole('button', { name: 'New' })).toBeDisabled();
+    await menu.getByRole('button', { name: 'Contacted' }).click();
+    await expect(page.getByText('Log the first conversation before moving on')).toBeVisible();
+    await page.keyboard.press('Escape');
+    // Lost asks why, like everywhere else.
+    await row.hover();
+    await row.getByRole('button', { name: /Move to/ }).click();
+    await page.getByRole('dialog', { name: 'Move Revathi Shankar to another stage' }).getByRole('button', { name: 'Lost' }).click();
+    await expect(page.getByRole('heading', { name: 'Close Revathi Shankar as lost' })).toBeVisible();
+  });
+
+  test('switches the Pipeline to a table and moves a lead from a row', async ({ page }) => {
+    await signIn(page, 'Sales manager');
+    await page.goto('/leads?view=board');
+    await page.getByRole('button', { name: 'Table' }).click();
+    await expect(page).toHaveURL(/board=table/);
+    const table = page.getByRole('region', { name: 'Pipeline as a table' });
+    await expect(table.getByRole('columnheader', { name: 'Client' })).toBeVisible();
+    // The focus chips filter the table too.
+    await page.getByRole('button', { name: /^Stuck/ }).click();
+    await expect(table.locator('tbody tr', { hasText: 'Prakash Raj' })).toHaveCount(0);
+    await page.getByRole('button', { name: /^All/ }).click();
+    // The stage filter (Table view only) narrows the rows to one stage.
+    await page.getByLabel('Filter by stage').selectOption('qualified');
+    await expect(page).toHaveURL(/stage=qualified/);
+    await expect(table.locator('tbody tr', { hasText: 'Revathi Shankar' })).toHaveCount(0);
+    await expect(table.locator('tbody tr', { hasText: 'Mohammed Irfan' })).toHaveCount(1);
+    await page.getByLabel('Filter by stage').selectOption('');
+    const row = table.locator('tbody tr', { hasText: 'Revathi Shankar' });
+    await row.hover();
+    await row.getByRole('button', { name: /Move to/ }).click();
+    await page.getByRole('dialog', { name: 'Move Revathi Shankar to another stage' }).getByRole('button', { name: 'Contacted' }).click();
+    await expect(page.getByText('Log the first conversation before moving on')).toBeVisible();
+    await page.keyboard.press('Escape');
+    // Back to the Board: the lanes return.
+    await page.getByRole('button', { name: 'Board', exact: true }).click();
+    await expect(page.getByRole('region', { name: /^New,/ })).toBeVisible();
+  });
+
   test('drags nothing: moving a lead without evidence asks for it', async ({ page }) => {
     await signIn(page, 'Sales manager');
     await page.goto('/leads?q=Revathi');

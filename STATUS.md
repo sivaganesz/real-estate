@@ -42,7 +42,9 @@ Last updated: 2026-11-27 (with a Next up checklist)
 - Dragging a lead to Booked offers *Open the deal*; a good visit outcome offers *Move to Negotiation?* (the property gate still applies).
 - Rules in `packages/shared/src/today.ts` (tested in `apps/api/test/todayRules.test.ts`); shared pieces in `components/WorkBits.tsx`; a full demo journey in `e2e/journeys.spec.ts`.
 - Today layout: on wide screens the manager and admin pages are two columns that stack their tiles at natural height, and both end on one line (the last tile in each column fills the rest). Executive *Your priorities* matches the height of *Your day* + *Today* and scrolls inside. Admin *Recent imports* ends with an *Import an owner sheet or brochure* prompt. The manager's owner queue sits at the top of the wide column, above Team visits; the Funnel tile adds Best sources while it shows, so both columns still end together. Desktop is a little more compact (15 px base font), executive and manager pages use the full width with a small gutter, and the admin sidebar folds to an icon rail.
-- Leads preview (wide screens): name with Open, then Call / WhatsApp / Done; the next step (rose when overdue) with a suggested property, the best good fit not yet on their shortlist as shared, visited, liked or rejected; Money, Ready to buy, Looking for and Where boxes; the top 3 matches; and a “What happened with …?” box (type or speak) that saves a note to the lead’s timeline. Managers still see the owner and Reassign. All values come from the lead and the matching API.
+- Leads list: *Table* (default) or *Classic* (the earlier list with the preview beside it), switched in the list toolbar from 1024 px (`?layout=classic`). Table: Client, Stage, Budget, Executive, In stage, Next follow-up, Score; sortable; *Move to…* on row hover (2 Dec 2026). Phones keep the cards.
+- Pipeline: *Board* or *Table* switch (`?board=table`); the table groups open leads by stage, has its own Stage filter, and uses the same chips, filters and move rules (2 Dec 2026).
+- Leads preview (side sheet from a table row): name with Open, then Call / WhatsApp / Done; the next step (rose when overdue) with a suggested property, the best good fit not yet on their shortlist as shared, visited, liked or rejected; Money, Ready to buy, Looking for and Where boxes; the top 3 matches; and a “What happened with …?” box (type or speak) that saves a note to the lead’s timeline. Managers still see the owner and Reassign. All values come from the lead and the matching API.
 - Zoom: 100% now looks like 90% did. The desktop base font is 13.5 px, every px size in the web app is rem, and xl / 2xl are 1152 / 1382 px. Checked at 90, 100, 110 and 125% zoom on 1280, 1366, 1440, 1536 and 1920 px screens, and on 360, 390 and 768 px: nothing runs off the screen.
 
 **Property page** (`99df1d2`, `3da0739`, `98f51b8`, `04eb266`)
@@ -70,7 +72,7 @@ Last updated: 2026-11-27 (with a Next up checklist)
 **Pipeline** (`1c0ede9`)
 
 - Top row: status tiles (open leads, win rate, weakest step, needs attention, the last two act on the board), Booked (agreed-price total, build-up chart, recent bookings as avatars) and Lost (budgets lost, where leads were lost by stage).
-- *How leads flow*: a 90-day band with conversion per step and rose markers for leads lost at each stage.
+- *How leads flow*: a funnel chart with gradient bars per stage (90 days), striped drop-off blocks, floating % pills, a summary strip (conversion, bookings, biggest drop), and today's count and value under each. Lanes have tinted headers (redesigned 1 Dec 2026).
 - Focus chips over five stage columns; cards with score, buyer type, next step and agent, and a *Move to* menu for keyboard and phones. While dragging, a drop bar offers *Book it* and *Close as lost*.
 
 **Properties list** (`080b4f7`)
